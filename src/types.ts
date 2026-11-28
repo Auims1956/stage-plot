@@ -56,6 +56,8 @@ export interface LabelItem {
   kind: 'section' | 'text'
   section?: string
   text: string
+  /** Which side of (x, y) the words grow toward. Defaults to centered. */
+  align?: 'start' | 'middle' | 'end'
 }
 
 export interface Riser {

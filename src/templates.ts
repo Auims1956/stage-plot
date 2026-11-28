@@ -89,7 +89,7 @@ function boundsOf(plot: Plot): { minX: number; maxX: number; minY: number; maxY:
     for (const c of iconCorners(p)) take(c.x, c.y)
   }
   for (const label of plot.labels) {
-    const box = labelFootprint(label.text, label.x, label.y)
+    const box = labelFootprint(label.text, label.x, label.y, label.align)
     take(box.minX, box.minY)
     take(box.maxX, box.maxY)
   }
@@ -99,15 +99,12 @@ function boundsOf(plot: Plot): { minX: number; maxX: number; minY: number; maxY:
 /** Translate a conductor-at-origin plot so the podium sits on the apron and the stage contains every icon and label. */
 function fitStage(plot: Plot): Plot {
   const b = boundsOf(plot)
-  const margin = 3
-  const left = -b.minX + margin
-  const right = b.maxX + margin
-  const half = Math.max(left, right, 18)
-  const width = Math.ceil(half) * 2
-  const front = -b.minY + 2
-  const depth = Math.ceil((b.maxY + front + margin) / 2) * 2
-  const dx = width / 2
-  const dy = front
+  const margin = 2.5
+  const width = Math.max(36, Math.ceil((b.maxX - b.minX + margin * 2) / 2) * 2)
+  const front = 2
+  const depth = Math.max(28, Math.ceil((b.maxY - b.minY + front + margin) / 2) * 2)
+  const dx = margin - b.minX
+  const dy = front - b.minY
   const stage: Stage = {
     width,
     depth,
@@ -215,11 +212,11 @@ export interface BuiltInTemplate {
 }
 
 const violinGap = 2.75
-const violinRow = 4.75
+const violinRow = 4.25
 const celloGap = 3.75
-const celloRow = 5.5
+const celloRow = 5
 const bassGap = 4.25
-const bassRow = 6
+const bassRow = 5.5
 
 export const BUILTIN_TEMPLATES: BuiltInTemplate[] = [
   {
@@ -230,16 +227,16 @@ export const BUILTIN_TEMPLATES: BuiltInTemplate[] = [
       plotFrom(
         'Standard strings 10-8-6-6-4',
         [
-          { instrumentId: 'violin', section: '1st Violin', count: 6, gap: violinGap, perStand: 2, radius: 12, centerDeg: -50 },
-          { instrumentId: 'violin', section: '1st Violin', count: 4, gap: violinGap, perStand: 2, radius: 12 + violinRow, centerDeg: -50 },
-          { instrumentId: 'cello', section: 'Cello', count: 4, gap: celloGap, perStand: 2, radius: 13, centerDeg: 40 },
-          { instrumentId: 'cello', section: 'Cello', count: 2, gap: celloGap, perStand: 2, radius: 13 + celloRow, centerDeg: 40 },
-          { instrumentId: 'string-bass', section: 'Bass', count: 2, gap: bassGap, perStand: 1, radius: 24, centerDeg: 62 },
-          { instrumentId: 'string-bass', section: 'Bass', count: 2, gap: bassGap, perStand: 1, radius: 24 + bassRow, centerDeg: 64 },
-          { instrumentId: 'violin', section: '2nd Violin', count: 4, gap: violinGap, perStand: 2, radius: 24, centerDeg: -38 },
-          { instrumentId: 'violin', section: '2nd Violin', count: 4, gap: violinGap, perStand: 2, radius: 24 + violinRow, centerDeg: -38 },
-          { instrumentId: 'viola', section: 'Viola', count: 4, gap: violinGap, perStand: 2, radius: 24, centerDeg: 6 },
-          { instrumentId: 'viola', section: 'Viola', count: 2, gap: violinGap, perStand: 2, radius: 24 + violinRow, centerDeg: 6 },
+          { instrumentId: 'violin', section: '1st Violin', count: 6, gap: violinGap, perStand: 2, radius: 11, centerDeg: -48 },
+          { instrumentId: 'violin', section: '1st Violin', count: 4, gap: violinGap, perStand: 2, radius: 11 + violinRow, centerDeg: -48 },
+          { instrumentId: 'cello', section: 'Cello', count: 4, gap: celloGap, perStand: 2, radius: 11.5, centerDeg: 34 },
+          { instrumentId: 'cello', section: 'Cello', count: 2, gap: celloGap, perStand: 2, radius: 11.5 + celloRow, centerDeg: 34 },
+          { instrumentId: 'string-bass', section: 'Bass', count: 2, gap: bassGap, perStand: 1, radius: 17.5, centerDeg: 70 },
+          { instrumentId: 'string-bass', section: 'Bass', count: 2, gap: bassGap, perStand: 1, radius: 17.5 + bassRow, centerDeg: 70 },
+          { instrumentId: 'violin', section: '2nd Violin', count: 4, gap: violinGap, perStand: 2, radius: 23, centerDeg: -36 },
+          { instrumentId: 'violin', section: '2nd Violin', count: 4, gap: violinGap, perStand: 2, radius: 23 + violinRow, centerDeg: -36 },
+          { instrumentId: 'viola', section: 'Viola', count: 4, gap: violinGap, perStand: 2, radius: 23, centerDeg: 6 },
+          { instrumentId: 'viola', section: 'Viola', count: 2, gap: violinGap, perStand: 2, radius: 23 + violinRow, centerDeg: 6 },
         ],
         specs,
       ),
@@ -252,28 +249,28 @@ export const BUILTIN_TEMPLATES: BuiltInTemplate[] = [
       plotFrom(
         'Full orchestra',
         [
-          { instrumentId: 'violin', section: '1st Violin', count: 6, gap: violinGap, perStand: 2, radius: 12, centerDeg: -50 },
-          { instrumentId: 'violin', section: '1st Violin', count: 4, gap: violinGap, perStand: 2, radius: 12 + violinRow, centerDeg: -50 },
-          { instrumentId: 'cello', section: 'Cello', count: 4, gap: celloGap, perStand: 2, radius: 13, centerDeg: 40 },
-          { instrumentId: 'cello', section: 'Cello', count: 2, gap: celloGap, perStand: 2, radius: 13 + celloRow, centerDeg: 40 },
-          { instrumentId: 'string-bass', section: 'Bass', count: 2, gap: bassGap, perStand: 1, radius: 26, centerDeg: 60 },
-          { instrumentId: 'string-bass', section: 'Bass', count: 2, gap: bassGap, perStand: 1, radius: 26 + bassRow, centerDeg: 62 },
-          { instrumentId: 'violin', section: '2nd Violin', count: 4, gap: violinGap, perStand: 2, radius: 25, centerDeg: -36 },
-          { instrumentId: 'violin', section: '2nd Violin', count: 4, gap: violinGap, perStand: 2, radius: 25 + violinRow, centerDeg: -36 },
-          { instrumentId: 'viola', section: 'Viola', count: 4, gap: violinGap, perStand: 2, radius: 25, centerDeg: 4 },
-          { instrumentId: 'viola', section: 'Viola', count: 2, gap: violinGap, perStand: 2, radius: 25 + violinRow, centerDeg: 4 },
-          { instrumentId: 'harp', section: 'Harp', count: 1, gap: 5, perStand: 1, radius: 32, centerDeg: 22 },
-          { instrumentId: 'flute', section: 'Flute', count: 3, gap: 4, perStand: 1, radius: 37, centerDeg: -30 },
-          { instrumentId: 'oboe', section: 'Oboe', count: 2, gap: 3.5, perStand: 1, radius: 37, centerDeg: -6 },
-          { instrumentId: 'clarinet', section: 'Clarinet', count: 3, gap: 3.5, perStand: 1, radius: 42, centerDeg: -30 },
-          { instrumentId: 'bassoon', section: 'Bassoon', count: 3, gap: 3.5, perStand: 1, radius: 42, centerDeg: -4 },
-          { instrumentId: 'horn', section: 'Horn', count: 5, gap: 4, perStand: 1, radius: 48.5, centerDeg: -16 },
-          { instrumentId: 'trumpet', section: 'Trumpet', count: 3, gap: 4, perStand: 1, radius: 38, centerDeg: 36 },
-          { instrumentId: 'trombone', section: 'Trombone', count: 3, gap: 4, perStand: 1, radius: 45, centerDeg: 34 },
-          { instrumentId: 'tuba', section: 'Tuba', count: 1, gap: 4, perStand: 1, radius: 50, centerDeg: 52 },
-          { instrumentId: 'piano', section: 'Piano', count: 1, gap: 10, perStand: 1, radius: 40, centerDeg: 80 },
-          { instrumentId: 'celeste', section: 'Celeste', count: 1, gap: 5, perStand: 1, radius: 48, centerDeg: 64 },
-          { instrumentId: 'timpani', section: 'Timpani', count: 1, gap: 8, perStand: 1, radius: 56, centerDeg: 12 },
+          { instrumentId: 'violin', section: '1st Violin', count: 6, gap: violinGap, perStand: 2, radius: 11, centerDeg: -48 },
+          { instrumentId: 'violin', section: '1st Violin', count: 4, gap: violinGap, perStand: 2, radius: 11 + violinRow, centerDeg: -48 },
+          { instrumentId: 'cello', section: 'Cello', count: 4, gap: celloGap, perStand: 2, radius: 11.5, centerDeg: 34 },
+          { instrumentId: 'cello', section: 'Cello', count: 2, gap: celloGap, perStand: 2, radius: 11.5 + celloRow, centerDeg: 34 },
+          { instrumentId: 'string-bass', section: 'Bass', count: 2, gap: bassGap, perStand: 1, radius: 17.5, centerDeg: 70 },
+          { instrumentId: 'string-bass', section: 'Bass', count: 2, gap: bassGap, perStand: 1, radius: 17.5 + bassRow, centerDeg: 70 },
+          { instrumentId: 'violin', section: '2nd Violin', count: 4, gap: violinGap, perStand: 2, radius: 23, centerDeg: -34 },
+          { instrumentId: 'violin', section: '2nd Violin', count: 4, gap: violinGap, perStand: 2, radius: 23 + violinRow, centerDeg: -34 },
+          { instrumentId: 'viola', section: 'Viola', count: 4, gap: violinGap, perStand: 2, radius: 23, centerDeg: 2 },
+          { instrumentId: 'viola', section: 'Viola', count: 2, gap: violinGap, perStand: 2, radius: 23 + violinRow, centerDeg: 2 },
+          { instrumentId: 'harp', section: 'Harp', count: 1, gap: 5, perStand: 1, radius: 36, centerDeg: 10 },
+          { instrumentId: 'flute', section: 'Flute', count: 3, gap: 4, perStand: 1, radius: 31.5, centerDeg: -28 },
+          { instrumentId: 'oboe', section: 'Oboe', count: 2, gap: 3.25, perStand: 1, radius: 31.5, centerDeg: -8 },
+          { instrumentId: 'clarinet', section: 'Clarinet', count: 3, gap: 3.25, perStand: 1, radius: 36, centerDeg: -28 },
+          { instrumentId: 'bassoon', section: 'Bassoon', count: 3, gap: 3.25, perStand: 1, radius: 36, centerDeg: -6 },
+          { instrumentId: 'horn', section: 'Horn', count: 5, gap: 4, perStand: 1, radius: 41, centerDeg: -16 },
+          { instrumentId: 'trumpet', section: 'Trumpet', count: 3, gap: 3.75, perStand: 1, radius: 28, centerDeg: 26 },
+          { instrumentId: 'trombone', section: 'Trombone', count: 3, gap: 3.75, perStand: 1, radius: 34, centerDeg: 24 },
+          { instrumentId: 'tuba', section: 'Tuba', count: 1, gap: 4, perStand: 1, radius: 38, centerDeg: 40 },
+          { instrumentId: 'piano', section: 'Piano', count: 1, gap: 10, perStand: 1, radius: 32, centerDeg: 54 },
+          { instrumentId: 'celeste', section: 'Celeste', count: 1, gap: 5, perStand: 1, radius: 40, centerDeg: 66 },
+          { instrumentId: 'timpani', section: 'Timpani', count: 1, gap: 8, perStand: 1, radius: 44, centerDeg: 20 },
         ],
         specs,
       ),
@@ -286,18 +283,18 @@ export const BUILTIN_TEMPLATES: BuiltInTemplate[] = [
       plotFrom(
         'Chamber orchestra',
         [
-          { instrumentId: 'violin', section: '1st Violin', count: 4, gap: violinGap, perStand: 2, radius: 11.5, centerDeg: -46 },
-          { instrumentId: 'violin', section: '1st Violin', count: 4, gap: violinGap, perStand: 2, radius: 11.5 + violinRow, centerDeg: -46 },
-          { instrumentId: 'cello', section: 'Cello', count: 4, gap: celloGap, perStand: 2, radius: 12.5, centerDeg: 38 },
-          { instrumentId: 'string-bass', section: 'Bass', count: 2, gap: bassGap, perStand: 1, radius: 22, centerDeg: 62 },
-          { instrumentId: 'violin', section: '2nd Violin', count: 4, gap: violinGap, perStand: 2, radius: 23.5, centerDeg: -34 },
-          { instrumentId: 'violin', section: '2nd Violin', count: 2, gap: violinGap, perStand: 2, radius: 23.5 + violinRow, centerDeg: -34 },
-          { instrumentId: 'viola', section: 'Viola', count: 4, gap: violinGap, perStand: 2, radius: 23.5, centerDeg: 4 },
-          { instrumentId: 'flute', section: 'Flute', count: 2, gap: 4, perStand: 1, radius: 33, centerDeg: -28 },
-          { instrumentId: 'oboe', section: 'Oboe', count: 2, gap: 3.5, perStand: 1, radius: 33, centerDeg: -4 },
-          { instrumentId: 'clarinet', section: 'Clarinet', count: 2, gap: 3.5, perStand: 1, radius: 38, centerDeg: -26 },
-          { instrumentId: 'bassoon', section: 'Bassoon', count: 2, gap: 3.5, perStand: 1, radius: 38, centerDeg: -2 },
-          { instrumentId: 'horn', section: 'Horn', count: 2, gap: 4, perStand: 1, radius: 43.5, centerDeg: -14 },
+          { instrumentId: 'violin', section: '1st Violin', count: 4, gap: violinGap, perStand: 2, radius: 10.5, centerDeg: -42 },
+          { instrumentId: 'violin', section: '1st Violin', count: 4, gap: violinGap, perStand: 2, radius: 10.5 + violinRow, centerDeg: -42 },
+          { instrumentId: 'cello', section: 'Cello', count: 4, gap: celloGap, perStand: 2, radius: 11, centerDeg: 32 },
+          { instrumentId: 'string-bass', section: 'Bass', count: 2, gap: bassGap, perStand: 1, radius: 16.5, centerDeg: 66 },
+          { instrumentId: 'violin', section: '2nd Violin', count: 4, gap: violinGap, perStand: 2, radius: 21, centerDeg: -36 },
+          { instrumentId: 'violin', section: '2nd Violin', count: 2, gap: violinGap, perStand: 2, radius: 21 + violinRow, centerDeg: -36 },
+          { instrumentId: 'viola', section: 'Viola', count: 4, gap: violinGap, perStand: 2, radius: 21, centerDeg: 8 },
+          { instrumentId: 'flute', section: 'Flute', count: 2, gap: 4, perStand: 1, radius: 30.5, centerDeg: -26 },
+          { instrumentId: 'oboe', section: 'Oboe', count: 2, gap: 3.25, perStand: 1, radius: 30.5, centerDeg: -6 },
+          { instrumentId: 'clarinet', section: 'Clarinet', count: 2, gap: 3.25, perStand: 1, radius: 35, centerDeg: -24 },
+          { instrumentId: 'bassoon', section: 'Bassoon', count: 2, gap: 3.25, perStand: 1, radius: 35, centerDeg: -4 },
+          { instrumentId: 'horn', section: 'Horn', count: 2, gap: 4, perStand: 1, radius: 39.5, centerDeg: -14 },
         ],
         specs,
       ),

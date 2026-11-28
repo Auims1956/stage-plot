@@ -439,8 +439,8 @@ export function sectionLabelText(stat: { section: string; count: number; stands:
   return `${base} (${stat.stands} ${word})`
 }
 
-/** Georgia caps at the stage label size, in feet. Wide enough that the box covers the ink. */
-const LABEL_CHAR_FT = 0.7
+/** Georgia caps at the stage label size, in feet. */
+const LABEL_CHAR_FT = 0.64
 
 interface Box {
   minX: number
@@ -449,9 +449,11 @@ interface Box {
   maxY: number
 }
 
-export function labelFootprint(text: string, x: number, y: number): Box {
-  const w = Math.max(4.4, text.length * LABEL_CHAR_FT)
-  return { minX: x - w / 2, maxX: x + w / 2, minY: y - 0.4, maxY: y + 1.2 }
+export function labelFootprint(text: string, x: number, y: number, align: 'start' | 'middle' | 'end' = 'middle'): Box {
+  const w = Math.max(3.6, text.length * LABEL_CHAR_FT)
+  const minX = align === 'start' ? x : align === 'end' ? x - w : x - w / 2
+  const maxX = align === 'start' ? x + w : align === 'end' ? x : x + w / 2
+  return { minX, maxX, minY: y - 0.35, maxY: y + 1.15 }
 }
 
 function cornersBox(corners: { x: number; y: number }[]): Box {
@@ -472,59 +474,201 @@ function boxesOverlap(a: Box, b: Box, pad: number): boolean {
   return a.minX < b.maxX + pad && a.maxX > b.minX - pad && a.minY < b.maxY + pad && a.maxY > b.minY - pad
 }
 
+function labelCoversIcon(
+  text: string,
+  x: number,
+  y: number,
+  placements: Placement[],
+  align: 'start' | 'middle' | 'end' = 'middle',
+): boolean {
+  const box = labelFootprint(text, x, y, align)
+  for (const p of placements) {
+    if (!p.section && p.instrumentId !== 'conductor-unit') continue
+    if (boxesOverlap(box, cornersBox(iconCorners(p)), 0.3)) return true
+  }
+  return false
+}
+
+function nearestPlayer(
+  x: number,
+  y: number,
+  placements: Placement[],
+): { section: string; distance: number } | null {
+  let best: { section: string; distance: number } | null = null
+  for (const p of placements) {
+    if (!p.section) continue
+    const distance = Math.hypot(p.x - x, p.y - y)
+    if (!best || distance < best.distance) best = { section: p.section, distance }
+  }
+  return best
+}
+
+/** A label belongs beside its section when the closest player is one of its own, and not a stage away. */
+export function labelMismatches(plot: Plot): { section: string; nearest: string; distance: number }[] {
+  const out: { section: string; nearest: string; distance: number }[] = []
+  for (const label of plot.labels) {
+    if (label.kind !== 'section' || !label.section) continue
+    const nearest = nearestPlayer(label.x, label.y, plot.placements)
+    if (!nearest || nearest.section !== label.section || nearest.distance > 8) {
+      out.push({
+        section: label.section,
+        nearest: nearest?.section ?? '',
+        distance: nearest?.distance ?? Infinity,
+      })
+    }
+  }
+  const sections = plot.labels.filter((l) => l.kind === 'section' && l.section)
+  for (let i = 0; i < sections.length; i++) {
+    for (let j = i + 1; j < sections.length; j++) {
+      const a = sections[i]
+      const b = sections[j]
+      const fa = labelFootprint(a.text, a.x, a.y, a.align)
+      const fb = labelFootprint(b.text, b.x, b.y, b.align)
+      const hit = fa.minX < fb.maxX && fa.maxX > fb.minX && fa.minY < fb.maxY && fa.maxY > fb.minY
+      if (hit) {
+        out.push({ section: a.section ?? '', nearest: b.section ?? '', distance: 0 })
+      }
+    }
+  }
+  return out
+}
+
 function proposeSectionLabel(
   players: Placement[],
   conductor: Placement | undefined,
   text: string,
-): { x: number; y: number } {
+  placements: Placement[],
+): {
+  x: number
+  y: number
+  align: 'start' | 'middle' | 'end'
+  options: { x: number; y: number; align: 'start' | 'middle' | 'end' }[]
+} {
   const boxes = players.map((p) => cornersBox(iconCorners(p)))
   const minX = Math.min(...boxes.map((b) => b.minX))
   const maxX = Math.max(...boxes.map((b) => b.maxX))
+  const minY = Math.min(...boxes.map((b) => b.minY))
   const maxY = Math.max(...boxes.map((b) => b.maxY))
-  const cx = players.reduce((s, p) => s + p.x, 0) / players.length
-  const cy = players.reduce((s, p) => s + p.y, 0) / players.length
-  const w = Math.max(4.4, text.length * LABEL_CHAR_FT)
-  if (!conductor) return { x: cx, y: maxY + 2.4 }
-  const dx = cx - conductor.x
-  const dy = cy - conductor.y
+  const section = players[0].section
+  if (!conductor) return { x: (minX + maxX) / 2, y: maxY + 1.5, align: 'middle', options: [] }
+  const cx = conductor.x
+  const cy = conductor.y
+  const sx = players.reduce((s, p) => s + p.x, 0) / players.length
+  const sy = players.reduce((s, p) => s + p.y, 0) / players.length
+  const dx = sx - cx
+  const dy = sy - cy
+  const len = Math.hypot(dx, dy) || 1
+  const ux = dx / len
+  const uy = dy / len
   const angle = Math.atan2(dx, dy)
-  // Back-center sections (percussion, violas) get the label upstage of the arc.
-  if (Math.abs(angle) < 0.55 && dy > 16) return { x: cx, y: maxY + 2.4 }
-  if (dx <= 0) return { x: minX - 1.8 - w / 2, y: cy }
-  return { x: maxX + 1.8 + w / 2, y: cy }
+  const outerR = Math.max(...players.map((p) => Math.hypot(p.x - cx, p.y - cy)))
+  // Only the open side of this wedge, plus just upstage or downstage of the arc.
+  // Text on the left grows left; text on the right grows right, so it cannot cross the next section.
+  const candidates: { x: number; y: number; align: 'start' | 'middle' | 'end' }[] = []
+  for (const gap of [1.15, 2.1, 3.1]) {
+    if (angle < -0.1) candidates.push({ x: minX - gap, y: sy, align: 'end' })
+    if (angle > 0.1) candidates.push({ x: maxX + gap, y: sy, align: 'start' })
+    candidates.push({ x: sx, y: maxY + gap, align: 'middle' })
+    candidates.push({ x: sx, y: minY - gap - 0.3, align: 'middle' })
+    candidates.push({
+      x: cx + ux * (outerR + gap + 1),
+      y: cy + uy * (outerR + gap + 1),
+      align: 'middle',
+    })
+  }
+  for (const p of players) {
+    const px = p.x - cx
+    const py = p.y - cy
+    const pr = Math.hypot(px, py) || 1
+    const pux = px / pr
+    const puy = py / pr
+    const pa = Math.atan2(px, py)
+    const tx = pa < 0 ? -puy : puy
+    const ty = pa < 0 ? pux : -pux
+    const align = pa < 0 ? 'end' : 'start'
+    for (const gap of [2.1, 3.2]) {
+      candidates.push({ x: p.x + pux * gap, y: p.y + puy * gap, align: 'middle' })
+      candidates.push({ x: p.x + tx * gap, y: p.y + ty * gap, align })
+    }
+  }
+  const ranked: { x: number; y: number; align: 'start' | 'middle' | 'end'; distance: number; cover: boolean; overhang: number }[] = []
+  for (const at of candidates) {
+    const near = nearestPlayer(at.x, at.y, placements)
+    if (!near || near.section !== section || near.distance > 7) continue
+    if (Math.hypot(at.x - cx, at.y - cy) < 7.5) continue
+    const foot = labelFootprint(text, at.x, at.y, at.align)
+    const overhang =
+      Math.max(0, minX - foot.minX) + Math.max(0, foot.maxX - maxX) + Math.max(0, foot.maxY - (maxY + 6))
+    ranked.push({
+      ...at,
+      distance: near.distance,
+      cover: labelCoversIcon(text, at.x, at.y, placements, at.align),
+      overhang,
+    })
+  }
+  ranked.sort((a, b) => Number(a.cover) - Number(b.cover) || a.overhang - b.overhang || a.distance - b.distance)
+  const options: { x: number; y: number; align: 'start' | 'middle' | 'end' }[] = ranked
+    .filter((at) => !at.cover)
+    .slice(0, 8)
+  if (!options.length) {
+    const extra: { x: number; y: number; align: 'start' | 'middle' | 'end' }[] = []
+    for (let gap = 1.2; gap <= 6; gap += 0.45) {
+      extra.push({ x: sx, y: minY - gap, align: 'middle' })
+      extra.push({ x: sx, y: maxY + gap, align: 'middle' })
+      if (angle < 0) extra.push({ x: minX - gap, y: sy, align: 'end' })
+      else extra.push({ x: maxX + gap, y: sy, align: 'start' })
+    }
+    for (const at of extra) {
+      const near = nearestPlayer(at.x, at.y, placements)
+      if (!near || near.section !== section || near.distance > 8) continue
+      if (Math.hypot(at.x - cx, at.y - cy) < 7.5) continue
+      if (labelCoversIcon(text, at.x, at.y, placements, at.align)) continue
+      options.push(at)
+      if (options.length >= 6) break
+    }
+  }
+  if (options.length) return { ...options[0], options }
+  return { x: sx, y: minY - 1.8, align: 'middle', options: [] }
 }
 
-function relaxLabels(
-  draft: { text: string; x: number; y: number }[],
-  obstacles: Box[],
-  conductorX: number,
+function repairLabels(
+  draft: { text: string; x: number; y: number; section: string; align: 'start' | 'middle' | 'end' }[],
+  placements: Placement[],
 ): void {
-  const home = draft.map((item) => (item.x < conductorX ? 'left' : 'right'))
-  for (let pass = 0; pass < 60; pass++) {
-    let moved = false
-    for (let i = 0; i < draft.length; i++) {
-      const item = draft[i]
-      const box = labelFootprint(item.text, item.x, item.y)
-      for (const ob of obstacles) {
-        if (!boxesOverlap(box, ob, 0.9)) continue
-        // Stay in the margin beside the section. Never walk a label back across the players.
-        if (home[i] === 'left') item.x -= 0.9
-        else item.x += 0.9
-        moved = true
-        break
+  const bad = (item: (typeof draft)[number], x = item.x, y = item.y, align = item.align) => {
+    const near = nearestPlayer(x, y, placements)
+    if (!near || near.section !== item.section || near.distance > 8) return true
+    const conductor = placements.find((p) => p.instrumentId === 'conductor-unit')
+    if (conductor && Math.hypot(x - conductor.x, y - conductor.y) < 7.5) return true
+    const own = placements.filter((p) => p.section === item.section)
+    if (labelCoversIcon(item.text, x, y, own, align)) return true
+    const box = labelFootprint(item.text, x, y, align)
+    return draft.some((peer) => {
+      if (peer === item) return false
+      const other = labelFootprint(peer.text, peer.x, peer.y, peer.align)
+      return box.minX < other.maxX && box.maxX > other.minX && box.minY < other.maxY && box.maxY > other.minY
+    })
+  }
+  for (let pass = 0; pass < 4; pass++) for (const item of draft) {
+    if (!bad(item)) continue
+    const players = placements.filter((p) => p.section === item.section)
+    const sx = players.reduce((s, p) => s + p.x, 0) / players.length
+    const sy = players.reduce((s, p) => s + p.y, 0) / players.length
+    let fixed = false
+    for (let dist = 1.4; dist <= 7 && !fixed; dist += 0.45) {
+      for (let step = 0; step < 16 && !fixed; step++) {
+        const t = (step / 16) * Math.PI * 2
+        const align = Math.cos(t) < -0.3 ? 'end' : Math.cos(t) > 0.3 ? 'start' : 'middle'
+        const x = sx + Math.cos(t) * dist
+        const y = sy + Math.sin(t) * dist
+        if (!bad(item, x, y, align)) {
+          item.x = x
+          item.y = y
+          item.align = align
+          fixed = true
+        }
       }
     }
-    for (let i = 0; i < draft.length; i++) {
-      for (let j = i + 1; j < draft.length; j++) {
-        const a = labelFootprint(draft[i].text, draft[i].x, draft[i].y)
-        const b = labelFootprint(draft[j].text, draft[j].x, draft[j].y)
-        if (!boxesOverlap(a, b, 0.7)) continue
-        if (draft[i].y >= draft[j].y) draft[i].y += 0.85
-        else draft[j].y += 0.85
-        moved = true
-      }
-    }
-    if (!moved) break
   }
 }
 
@@ -532,7 +676,15 @@ export function syncLabels(plot: Plot): Plot {
   const stats = sectionStats(plot)
   const labels: LabelItem[] = plot.labels.filter((l) => l.kind === 'text')
   const conductor = conductorOf(plot.placements)
-  const fresh: { text: string; x: number; y: number; section: string }[] = []
+  const fresh: {
+    text: string
+    x: number
+    y: number
+    section: string
+    align: 'start' | 'middle' | 'end'
+    options: { x: number; y: number; align: 'start' | 'middle' | 'end' }[]
+    radius: number
+  }[] = []
   for (const stat of stats) {
     if (plot.hiddenSections.includes(stat.section)) continue
     const existing = plot.labels.find((l) => l.kind === 'section' && l.section === stat.section)
@@ -543,18 +695,29 @@ export function syncLabels(plot: Plot): Plot {
     }
     const players = plot.placements.filter((p) => p.section === stat.section)
     if (!players.length) continue
-    const at = proposeSectionLabel(players, conductor, text)
-    fresh.push({ text, x: at.x, y: at.y, section: stat.section })
+    const at = proposeSectionLabel(players, conductor, text, plot.placements)
+    const radius = conductor
+      ? players.reduce((s, p) => s + Math.hypot(p.x - conductor.x, p.y - conductor.y), 0) / players.length
+      : 0
+    fresh.push({
+      text,
+      x: at.x,
+      y: at.y,
+      section: stat.section,
+      align: at.align,
+      options: at.options?.length ? at.options : [{ x: at.x, y: at.y, align: at.align }],
+      radius,
+    })
   }
   if (fresh.length) {
-    const obstacles = plot.placements.map((p) => cornersBox(iconCorners(p)))
-    relaxLabels(fresh, obstacles, conductor?.x ?? 0)
+    repairLabels(fresh, plot.placements)
     for (const item of fresh) {
       labels.push({
         id: uid(),
         kind: 'section',
         section: item.section,
         text: item.text,
+        align: item.align,
         x: round3(item.x),
         y: round3(item.y),
       })

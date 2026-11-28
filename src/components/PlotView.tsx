@@ -218,7 +218,7 @@ export function PlotContent({
               key={label.id}
               x={loc.x}
               y={loc.y}
-              textAnchor="middle"
+              textAnchor={label.align ?? 'middle'}
               fontFamily="Georgia, serif"
               fontSize={1.05}
               fill="#1c1915"
