@@ -1,23 +1,25 @@
 import { cloneSpecs } from './factory'
-import { applyFacing, conductorPlacement, syncLabels } from './model'
+import { iconCorners } from './geometry'
+import { applyFacing, conductorPlacement, labelFootprint, syncLabels } from './model'
 import type { InstrumentSpec, Placement, Plot, Stage } from './types'
 import { today, uid } from './types'
 
-interface RowOpts {
+interface ArcOpts {
   instrumentId: string
   section: string
   count: number
-  x: number
-  y: number
   gap: number
   perStand: number
+  radius: number
+  centerDeg: number
+  cx: number
+  cy: number
 }
 
-/** Players on an arc around the conductor. Spacing is the chord between neighbors. */
-function arc(opts: RowOpts & { radius: number; centerDeg: number; cx: number; cy: number }): Placement[] {
+/** Players on an arc around the conductor. `gap` is the chord between neighbors. */
+function arc(opts: ArcOpts): Placement[] {
   const out: Placement[] = []
-  const step =
-    opts.count <= 1 ? 0 : 2 * Math.asin(Math.min(0.99, opts.gap / (2 * opts.radius)))
+  const step = opts.count <= 1 ? 0 : 2 * Math.asin(Math.min(0.99, opts.gap / (2 * opts.radius)))
   const start = (opts.centerDeg * Math.PI) / 180 - (step * (opts.count - 1)) / 2
   let standId: string | null = null
   let filled = 0
@@ -45,33 +47,152 @@ function arc(opts: RowOpts & { radius: number; centerDeg: number; cx: number; cy
   return out
 }
 
-function plotFrom(
-  name: string,
-  stage: Stage,
-  placements: Placement[],
-  specs: InstrumentSpec[],
-  riser: boolean,
-): Plot {
-  const next: Plot = {
-    id: uid(),
-    name,
-    updatedAt: new Date().toISOString(),
-    stage: {
-      ...stage,
-      risers: riser
-        ? [
+interface Row {
+  instrumentId: string
+  section: string
+  count: number
+  /** Chord between chairs, at the studio default for that instrument. */
+  gap: number
+  perStand: number
+  radius: number
+  /** Degrees. 0 is straight upstage, positive is stage right. */
+  centerDeg: number
+}
+
+const FRONT = new Set(['1st Violin', 'Cello'])
+const BACK = new Set([
+  '2nd Violin',
+  'Viola',
+  'Flute',
+  'Oboe',
+  'Clarinet',
+  'Bassoon',
+  'Horn',
+  'Trumpet',
+  'Trombone',
+  'Tuba',
+  'Timpani',
+])
+
+function boundsOf(plot: Plot): { minX: number; maxX: number; minY: number; maxY: number } {
+  let minX = Infinity
+  let maxX = -Infinity
+  let minY = Infinity
+  let maxY = -Infinity
+  const take = (x: number, y: number) => {
+    minX = Math.min(minX, x)
+    maxX = Math.max(maxX, x)
+    minY = Math.min(minY, y)
+    maxY = Math.max(maxY, y)
+  }
+  for (const p of plot.placements) {
+    for (const c of iconCorners(p)) take(c.x, c.y)
+  }
+  for (const label of plot.labels) {
+    const box = labelFootprint(label.text, label.x, label.y)
+    take(box.minX, box.minY)
+    take(box.maxX, box.maxY)
+  }
+  return { minX, maxX, minY, maxY }
+}
+
+/** Translate a conductor-at-origin plot so the podium sits on the apron and the stage contains every icon and label. */
+function fitStage(plot: Plot): Plot {
+  const b = boundsOf(plot)
+  const margin = 3
+  const left = -b.minX + margin
+  const right = b.maxX + margin
+  const half = Math.max(left, right, 18)
+  const width = Math.ceil(half) * 2
+  const front = -b.minY + 2
+  const depth = Math.ceil((b.maxY + front + margin) / 2) * 2
+  const dx = width / 2
+  const dy = front
+  const stage: Stage = {
+    width,
+    depth,
+    units: 'ft',
+    shape: 'rectangle',
+    frontWidth: width,
+    curve: 0,
+    grid: 2,
+    showGrid: true,
+    risers: [],
+  }
+  const moved: Plot = {
+    ...plot,
+    stage,
+    placements: plot.placements.map((p) => ({ ...p, x: p.x + dx, y: p.y + dy })),
+    labels: plot.labels.map((l) => ({ ...l, x: l.x + dx, y: l.y + dy })),
+  }
+  const frontRow = moved.placements.filter((p) => FRONT.has(p.section))
+  const backRow = moved.placements.filter((p) => BACK.has(p.section))
+  if (frontRow.length && backRow.length) {
+    // Seat positions, not the whole drawing: feet and stands may overhang the riser lip.
+    const frontBack = Math.max(...frontRow.map((p) => p.y))
+    const backFront = Math.min(...backRow.map((p) => p.y))
+    if (backFront > frontBack + 0.6) {
+      const edge = Math.round(((frontBack + backFront) / 2) * 2) / 2
+      const y = Math.min(Math.max(edge, 8), depth - 8)
+      let x1 = 3
+      let x2 = width - 3
+      for (const p of moved.placements) {
+        if (!p.section || FRONT.has(p.section) || BACK.has(p.section)) continue
+        const box = iconCorners(p).reduce(
+          (acc, c) => ({
+            minX: Math.min(acc.minX, c.x),
+            maxX: Math.max(acc.maxX, c.x),
+            minY: Math.min(acc.minY, c.y),
+            maxY: Math.max(acc.maxY, c.y),
+          }),
+          { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity },
+        )
+        if (box.minY < y - 0.4 && box.maxY > y + 0.4) {
+          if (box.minX > width / 2) x2 = Math.min(x2, box.minX - 1)
+          else x1 = Math.max(x1, box.maxX + 1)
+        }
+      }
+      if (x2 - x1 > 12) {
+        moved.stage = {
+          ...moved.stage,
+          risers: [
             {
               id: uid(),
               name: 'Riser',
-              x: 3,
-              y: stage.depth > 48 ? 20 : stage.depth * 0.48,
-              w: stage.width - 6,
-              d: stage.depth - (stage.depth > 48 ? 22 : stage.depth * 0.5),
+              x: x1,
+              y,
+              w: x2 - x1,
+              d: Math.max(6, depth - y - 2),
               heightIn: 8,
             },
-          ]
-        : [],
-    },
+          ],
+        }
+      }
+    }
+  }
+  return moved
+}
+
+function plotFrom(name: string, rows: Row[], specs: InstrumentSpec[]): Plot {
+  const placements = rows.flatMap((row) =>
+    arc({ ...row, cx: 0, cy: 0 }),
+  )
+  const stage: Stage = {
+    width: 40,
+    depth: 30,
+    units: 'ft',
+    shape: 'rectangle',
+    frontWidth: 40,
+    curve: 0,
+    grid: 2,
+    showGrid: true,
+    risers: [],
+  }
+  const draft: Plot = {
+    id: uid(),
+    name,
+    updatedAt: new Date().toISOString(),
+    stage,
     placements: [conductorPlacement(stage), ...placements],
     labels: [],
     hiddenSections: [],
@@ -79,7 +200,11 @@ function plotFrom(
     specs: cloneSpecs(specs),
     conductorCentered: true,
   }
-  return syncLabels(applyFacing(next))
+  // conductorPlacement uses the temporary stage. Pin the conductor to the origin before fitting.
+  draft.placements = draft.placements.map((p) =>
+    p.instrumentId === 'conductor-unit' ? { ...p, x: 0, y: 0 } : p,
+  )
+  return fitStage(syncLabels(applyFacing(draft)))
 }
 
 export interface BuiltInTemplate {
@@ -89,123 +214,92 @@ export interface BuiltInTemplate {
   build: (specs: InstrumentSpec[]) => Plot
 }
 
+const violinGap = 2.75
+const violinRow = 4.75
+const celloGap = 3.75
+const celloRow = 5.5
+const bassGap = 4.25
+const bassRow = 6
+
 export const BUILTIN_TEMPLATES: BuiltInTemplate[] = [
   {
     id: 'strings-10-8-6-6-4',
     name: 'Standard strings 10-8-6-6-4',
-    blurb: '1st and 2nd violins, violas, cellos, and basses, with a riser behind the front row.',
-    build: (specs) => {
-      const stage: Stage = {
-        width: 64,
-        depth: 44,
-        units: 'ft',
-        shape: 'rectangle',
-        frontWidth: 64,
-        curve: 0,
-        grid: 2,
-        showGrid: true,
-        risers: [],
-      }
-      const cx = 30
-      const cy = 4.5
-      const at = (radius: number, centerDeg: number, count: number, gap: number, instrumentId: string, section: string, perStand: number) =>
-        arc({ instrumentId, section, count, x: 0, y: 0, gap, perStand, radius, centerDeg, cx, cy })
-      const placements = [
-        ...at(10.5, -40, 6, 2.75, 'violin', '1st Violin', 2),
-        ...at(15, -42, 4, 2.75, 'violin', '1st Violin', 2),
-        ...at(11, 34, 4, 3.75, 'cello', 'Cello', 2),
-        ...at(16, 32, 2, 3.75, 'cello', 'Cello', 2),
-        ...at(14, 62, 2, 4.4, 'string-bass', 'Bass', 1),
-        ...at(19, 58, 2, 4.4, 'string-bass', 'Bass', 1),
-        ...at(22, -32, 4, 2.75, 'violin', '2nd Violin', 2),
-        ...at(26.5, -34, 4, 2.75, 'violin', '2nd Violin', 2),
-        ...at(22, 8, 4, 2.75, 'viola', 'Viola', 2),
-        ...at(26.5, 6, 2, 2.75, 'viola', 'Viola', 2),
-      ]
-      return plotFrom('Standard strings 10-8-6-6-4', stage, placements, specs, true)
-    },
+    blurb: '1st and 2nd violins, violas, cellos, and basses on arcs around the conductor.',
+    build: (specs) =>
+      plotFrom(
+        'Standard strings 10-8-6-6-4',
+        [
+          { instrumentId: 'violin', section: '1st Violin', count: 6, gap: violinGap, perStand: 2, radius: 12, centerDeg: -50 },
+          { instrumentId: 'violin', section: '1st Violin', count: 4, gap: violinGap, perStand: 2, radius: 12 + violinRow, centerDeg: -50 },
+          { instrumentId: 'cello', section: 'Cello', count: 4, gap: celloGap, perStand: 2, radius: 13, centerDeg: 40 },
+          { instrumentId: 'cello', section: 'Cello', count: 2, gap: celloGap, perStand: 2, radius: 13 + celloRow, centerDeg: 40 },
+          { instrumentId: 'string-bass', section: 'Bass', count: 2, gap: bassGap, perStand: 1, radius: 24, centerDeg: 62 },
+          { instrumentId: 'string-bass', section: 'Bass', count: 2, gap: bassGap, perStand: 1, radius: 24 + bassRow, centerDeg: 64 },
+          { instrumentId: 'violin', section: '2nd Violin', count: 4, gap: violinGap, perStand: 2, radius: 24, centerDeg: -38 },
+          { instrumentId: 'violin', section: '2nd Violin', count: 4, gap: violinGap, perStand: 2, radius: 24 + violinRow, centerDeg: -38 },
+          { instrumentId: 'viola', section: 'Viola', count: 4, gap: violinGap, perStand: 2, radius: 24, centerDeg: 6 },
+          { instrumentId: 'viola', section: 'Viola', count: 2, gap: violinGap, perStand: 2, radius: 24 + violinRow, centerDeg: 6 },
+        ],
+        specs,
+      ),
   },
   {
     id: 'full-orchestra',
     name: 'Full orchestra',
-    blurb: 'The scoring layout from the reference plot: strings, winds, brass, harp, piano, and celeste.',
-    build: (specs) => {
-      const stage: Stage = {
-        width: 84,
-        depth: 56,
-        units: 'ft',
-        shape: 'rectangle',
-        frontWidth: 84,
-        curve: 0,
-        grid: 2,
-        showGrid: true,
-        risers: [],
-      }
-      const cx = 40
-      const cy = 5
-      const at = (radius: number, centerDeg: number, count: number, gap: number, instrumentId: string, section: string, perStand: number) =>
-        arc({ instrumentId, section, count, x: 0, y: 0, gap, perStand, radius, centerDeg, cx, cy })
-      const placements = [
-        ...at(10.5, -42, 6, 2.75, 'violin', '1st Violin', 2),
-        ...at(15.2, -44, 4, 2.75, 'violin', '1st Violin', 2),
-        ...at(11.2, 36, 4, 3.75, 'cello', 'Cello', 2),
-        ...at(16.2, 34, 2, 3.75, 'cello', 'Cello', 2),
-        ...at(20, 62, 2, 4.4, 'string-bass', 'Bass', 1),
-        ...at(25.2, 66, 2, 4.4, 'string-bass', 'Bass', 1),
-        ...at(23.5, -34, 4, 2.75, 'violin', '2nd Violin', 2),
-        ...at(28.2, -36, 4, 2.75, 'violin', '2nd Violin', 2),
-        ...at(24, 6, 4, 2.75, 'viola', 'Viola', 2),
-        ...at(28.6, 4, 2, 2.75, 'viola', 'Viola', 2),
-        ...at(35, -42, 3, 4, 'flute', 'Flute', 1),
-        ...at(35, -14, 2, 3.25, 'oboe', 'Oboe', 1),
-        ...at(39.6, -40, 3, 3.25, 'clarinet', 'Clarinet', 1),
-        ...at(39.6, -10, 3, 3.25, 'bassoon', 'Bassoon', 1),
-        ...at(46, -24, 5, 4, 'horn', 'Horn', 1),
-        ...at(36, 40, 3, 3.85, 'trumpet', 'Trumpet', 1),
-        ...at(43, 38, 3, 3.85, 'trombone', 'Trombone', 1),
-        ...at(46, 54, 1, 4, 'tuba', 'Tuba', 1),
-        ...at(22, 18, 1, 5, 'harp', 'Harp', 1),
-        ...at(30, 78, 1, 10, 'piano', 'Piano', 1),
-        ...at(18, 86, 1, 5, 'celeste', 'Celeste', 1),
-      ]
-      return plotFrom('Full orchestra', stage, placements, specs, true)
-    },
+    blurb: 'Strings, woodwinds, horns, brass, harp, piano, celeste, and timpani on concentric arcs.',
+    build: (specs) =>
+      plotFrom(
+        'Full orchestra',
+        [
+          { instrumentId: 'violin', section: '1st Violin', count: 6, gap: violinGap, perStand: 2, radius: 12, centerDeg: -50 },
+          { instrumentId: 'violin', section: '1st Violin', count: 4, gap: violinGap, perStand: 2, radius: 12 + violinRow, centerDeg: -50 },
+          { instrumentId: 'cello', section: 'Cello', count: 4, gap: celloGap, perStand: 2, radius: 13, centerDeg: 40 },
+          { instrumentId: 'cello', section: 'Cello', count: 2, gap: celloGap, perStand: 2, radius: 13 + celloRow, centerDeg: 40 },
+          { instrumentId: 'string-bass', section: 'Bass', count: 2, gap: bassGap, perStand: 1, radius: 26, centerDeg: 60 },
+          { instrumentId: 'string-bass', section: 'Bass', count: 2, gap: bassGap, perStand: 1, radius: 26 + bassRow, centerDeg: 62 },
+          { instrumentId: 'violin', section: '2nd Violin', count: 4, gap: violinGap, perStand: 2, radius: 25, centerDeg: -36 },
+          { instrumentId: 'violin', section: '2nd Violin', count: 4, gap: violinGap, perStand: 2, radius: 25 + violinRow, centerDeg: -36 },
+          { instrumentId: 'viola', section: 'Viola', count: 4, gap: violinGap, perStand: 2, radius: 25, centerDeg: 4 },
+          { instrumentId: 'viola', section: 'Viola', count: 2, gap: violinGap, perStand: 2, radius: 25 + violinRow, centerDeg: 4 },
+          { instrumentId: 'harp', section: 'Harp', count: 1, gap: 5, perStand: 1, radius: 32, centerDeg: 22 },
+          { instrumentId: 'flute', section: 'Flute', count: 3, gap: 4, perStand: 1, radius: 37, centerDeg: -30 },
+          { instrumentId: 'oboe', section: 'Oboe', count: 2, gap: 3.5, perStand: 1, radius: 37, centerDeg: -6 },
+          { instrumentId: 'clarinet', section: 'Clarinet', count: 3, gap: 3.5, perStand: 1, radius: 42, centerDeg: -30 },
+          { instrumentId: 'bassoon', section: 'Bassoon', count: 3, gap: 3.5, perStand: 1, radius: 42, centerDeg: -4 },
+          { instrumentId: 'horn', section: 'Horn', count: 5, gap: 4, perStand: 1, radius: 48.5, centerDeg: -16 },
+          { instrumentId: 'trumpet', section: 'Trumpet', count: 3, gap: 4, perStand: 1, radius: 38, centerDeg: 36 },
+          { instrumentId: 'trombone', section: 'Trombone', count: 3, gap: 4, perStand: 1, radius: 45, centerDeg: 34 },
+          { instrumentId: 'tuba', section: 'Tuba', count: 1, gap: 4, perStand: 1, radius: 50, centerDeg: 52 },
+          { instrumentId: 'piano', section: 'Piano', count: 1, gap: 10, perStand: 1, radius: 40, centerDeg: 80 },
+          { instrumentId: 'celeste', section: 'Celeste', count: 1, gap: 5, perStand: 1, radius: 48, centerDeg: 64 },
+          { instrumentId: 'timpani', section: 'Timpani', count: 1, gap: 8, perStand: 1, radius: 56, centerDeg: 12 },
+        ],
+        specs,
+      ),
   },
   {
     id: 'chamber',
     name: 'Chamber orchestra',
     blurb: 'Strings 8-6-4-4-2 with double winds and two horns.',
-    build: (specs) => {
-      const stage: Stage = {
-        width: 60,
-        depth: 46,
-        units: 'ft',
-        shape: 'rectangle',
-        frontWidth: 60,
-        curve: 0,
-        grid: 2,
-        showGrid: true,
-        risers: [],
-      }
-      const cx = 28
-      const cy = 4.5
-      const at = (radius: number, centerDeg: number, count: number, gap: number, instrumentId: string, section: string, perStand: number) =>
-        arc({ instrumentId, section, count, x: 0, y: 0, gap, perStand, radius, centerDeg, cx, cy })
-      const placements = [
-        ...at(10, -38, 4, 2.75, 'violin', '1st Violin', 2),
-        ...at(14.5, -40, 4, 2.75, 'violin', '1st Violin', 2),
-        ...at(11, 32, 4, 3.75, 'cello', 'Cello', 2),
-        ...at(15, 58, 2, 4.4, 'string-bass', 'Bass', 1),
-        ...at(22, -30, 4, 2.75, 'violin', '2nd Violin', 2),
-        ...at(26.5, -28, 2, 2.75, 'violin', '2nd Violin', 2),
-        ...at(22, 8, 4, 2.75, 'viola', 'Viola', 2),
-        ...at(31, -36, 2, 4, 'flute', 'Flute', 1),
-        ...at(31, -12, 2, 3.25, 'oboe', 'Oboe', 1),
-        ...at(35.5, -32, 2, 3.25, 'clarinet', 'Clarinet', 1),
-        ...at(35.5, -8, 2, 3.25, 'bassoon', 'Bassoon', 1),
-        ...at(35.5, 16, 2, 3.85, 'horn', 'Horn', 1),
-      ]
-      return plotFrom('Chamber orchestra', stage, placements, specs, true)
-    },
+    build: (specs) =>
+      plotFrom(
+        'Chamber orchestra',
+        [
+          { instrumentId: 'violin', section: '1st Violin', count: 4, gap: violinGap, perStand: 2, radius: 11.5, centerDeg: -46 },
+          { instrumentId: 'violin', section: '1st Violin', count: 4, gap: violinGap, perStand: 2, radius: 11.5 + violinRow, centerDeg: -46 },
+          { instrumentId: 'cello', section: 'Cello', count: 4, gap: celloGap, perStand: 2, radius: 12.5, centerDeg: 38 },
+          { instrumentId: 'string-bass', section: 'Bass', count: 2, gap: bassGap, perStand: 1, radius: 22, centerDeg: 62 },
+          { instrumentId: 'violin', section: '2nd Violin', count: 4, gap: violinGap, perStand: 2, radius: 23.5, centerDeg: -34 },
+          { instrumentId: 'violin', section: '2nd Violin', count: 2, gap: violinGap, perStand: 2, radius: 23.5 + violinRow, centerDeg: -34 },
+          { instrumentId: 'viola', section: 'Viola', count: 4, gap: violinGap, perStand: 2, radius: 23.5, centerDeg: 4 },
+          { instrumentId: 'flute', section: 'Flute', count: 2, gap: 4, perStand: 1, radius: 33, centerDeg: -28 },
+          { instrumentId: 'oboe', section: 'Oboe', count: 2, gap: 3.5, perStand: 1, radius: 33, centerDeg: -4 },
+          { instrumentId: 'clarinet', section: 'Clarinet', count: 2, gap: 3.5, perStand: 1, radius: 38, centerDeg: -26 },
+          { instrumentId: 'bassoon', section: 'Bassoon', count: 2, gap: 3.5, perStand: 1, radius: 38, centerDeg: -2 },
+          { instrumentId: 'horn', section: 'Horn', count: 2, gap: 4, perStand: 1, radius: 43.5, centerDeg: -14 },
+        ],
+        specs,
+      ),
   },
 ]

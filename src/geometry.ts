@@ -149,6 +149,52 @@ export function blockZone(placement: Placement, spec: InstrumentSpec): Zone {
   return { x: -w / 2, y: -h / 2, w, h }
 }
 
+/** Hit box for the composed conductor (figure, podium, and score stand), in the unit's local frame. */
+export const CONDUCTOR_HIT = { w: 4.4, h: 8.3, ax: 2.2, ay: 5.25 }
+
+export function placedCorners(
+  origin: Pt,
+  box: { x: number; y: number; w: number; h: number },
+  spinDeg: number,
+): Pt[] {
+  const local = [
+    [box.x, box.y],
+    [box.x + box.w, box.y],
+    [box.x + box.w, box.y + box.h],
+    [box.x, box.y + box.h],
+  ]
+  const t = (spinDeg * Math.PI) / 180
+  const cos = Math.cos(t)
+  const sin = Math.sin(t)
+  return local.map(([lx, ly]) => {
+    const screenX = lx * cos - ly * sin
+    const screenY = lx * sin + ly * cos
+    return { x: origin.x + screenX, y: origin.y - screenY }
+  })
+}
+
+/** World corners of the drawn icon, including the conductor unit. */
+export function iconCorners(p: Placement): Pt[] {
+  if (p.instrumentId === 'conductor-unit') {
+    return placedCorners(
+      p,
+      { x: -CONDUCTOR_HIT.ax, y: -CONDUCTOR_HIT.ay, w: CONDUCTOR_HIT.w, h: CONDUCTOR_HIT.h },
+      p.rotation + 180,
+    )
+  }
+  if (p.instrumentId === 'percussion-area') {
+    const w = p.w ?? 18
+    const d = p.d ?? 12.5
+    return placedCorners(p, { x: -w / 2, y: -d / 2, w, h: d }, p.rotation)
+  }
+  const meta = iconMeta(resolveIconId(p.instrumentId, p.figure))
+  if (!meta) {
+    return placedCorners(p, { x: -1, y: -1, w: 2, h: 2 }, p.rotation)
+  }
+  const box = iconBox(meta)
+  return placedCorners(p, { x: -box.ax, y: -box.ay, w: box.w, h: box.h }, p.rotation + meta.baseRotation)
+}
+
 function skipSpacing(id: string): boolean {
   return (
     id === 'conductor-unit' ||
@@ -298,7 +344,7 @@ export function pointInRotatedIcon(
 ): boolean {
   const meta = iconMeta(resolveIconId(placement.instrumentId, placement.figure))
   if (placement.instrumentId === 'conductor-unit') {
-    const box = { w: 4.2, h: 9.2, ax: 2.1, ay: 6.5 }
+    const box = CONDUCTOR_HIT
     const t = ((placement.rotation + 180) * Math.PI) / 180
     const dx = px - placement.x
     const dy = py - placement.y

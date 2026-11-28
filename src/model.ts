@@ -2,6 +2,7 @@ import { cloneSpecs, FACTORY_SPECS } from './factory'
 import {
   conductorOf,
   facingRotation,
+  iconCorners,
   meanAngle,
   axes,
   resolveSpacing,
@@ -438,37 +439,126 @@ export function sectionLabelText(stat: { section: string; count: number; stands:
   return `${base} (${stat.stands} ${word})`
 }
 
+/** Georgia caps at the stage label size, in feet. Wide enough that the box covers the ink. */
+const LABEL_CHAR_FT = 0.7
+
+interface Box {
+  minX: number
+  maxX: number
+  minY: number
+  maxY: number
+}
+
+export function labelFootprint(text: string, x: number, y: number): Box {
+  const w = Math.max(4.4, text.length * LABEL_CHAR_FT)
+  return { minX: x - w / 2, maxX: x + w / 2, minY: y - 0.4, maxY: y + 1.2 }
+}
+
+function cornersBox(corners: { x: number; y: number }[]): Box {
+  let minX = Infinity
+  let maxX = -Infinity
+  let minY = Infinity
+  let maxY = -Infinity
+  for (const c of corners) {
+    minX = Math.min(minX, c.x)
+    maxX = Math.max(maxX, c.x)
+    minY = Math.min(minY, c.y)
+    maxY = Math.max(maxY, c.y)
+  }
+  return { minX, maxX, minY, maxY }
+}
+
+function boxesOverlap(a: Box, b: Box, pad: number): boolean {
+  return a.minX < b.maxX + pad && a.maxX > b.minX - pad && a.minY < b.maxY + pad && a.maxY > b.minY - pad
+}
+
+function proposeSectionLabel(
+  players: Placement[],
+  conductor: Placement | undefined,
+  text: string,
+): { x: number; y: number } {
+  const boxes = players.map((p) => cornersBox(iconCorners(p)))
+  const minX = Math.min(...boxes.map((b) => b.minX))
+  const maxX = Math.max(...boxes.map((b) => b.maxX))
+  const maxY = Math.max(...boxes.map((b) => b.maxY))
+  const cx = players.reduce((s, p) => s + p.x, 0) / players.length
+  const cy = players.reduce((s, p) => s + p.y, 0) / players.length
+  const w = Math.max(4.4, text.length * LABEL_CHAR_FT)
+  if (!conductor) return { x: cx, y: maxY + 2.4 }
+  const dx = cx - conductor.x
+  const dy = cy - conductor.y
+  const angle = Math.atan2(dx, dy)
+  // Back-center sections (percussion, violas) get the label upstage of the arc.
+  if (Math.abs(angle) < 0.55 && dy > 16) return { x: cx, y: maxY + 2.4 }
+  if (dx <= 0) return { x: minX - 1.8 - w / 2, y: cy }
+  return { x: maxX + 1.8 + w / 2, y: cy }
+}
+
+function relaxLabels(
+  draft: { text: string; x: number; y: number }[],
+  obstacles: Box[],
+  conductorX: number,
+): void {
+  const home = draft.map((item) => (item.x < conductorX ? 'left' : 'right'))
+  for (let pass = 0; pass < 60; pass++) {
+    let moved = false
+    for (let i = 0; i < draft.length; i++) {
+      const item = draft[i]
+      const box = labelFootprint(item.text, item.x, item.y)
+      for (const ob of obstacles) {
+        if (!boxesOverlap(box, ob, 0.9)) continue
+        // Stay in the margin beside the section. Never walk a label back across the players.
+        if (home[i] === 'left') item.x -= 0.9
+        else item.x += 0.9
+        moved = true
+        break
+      }
+    }
+    for (let i = 0; i < draft.length; i++) {
+      for (let j = i + 1; j < draft.length; j++) {
+        const a = labelFootprint(draft[i].text, draft[i].x, draft[i].y)
+        const b = labelFootprint(draft[j].text, draft[j].x, draft[j].y)
+        if (!boxesOverlap(a, b, 0.7)) continue
+        if (draft[i].y >= draft[j].y) draft[i].y += 0.85
+        else draft[j].y += 0.85
+        moved = true
+      }
+    }
+    if (!moved) break
+  }
+}
+
 export function syncLabels(plot: Plot): Plot {
   const stats = sectionStats(plot)
   const labels: LabelItem[] = plot.labels.filter((l) => l.kind === 'text')
+  const conductor = conductorOf(plot.placements)
+  const fresh: { text: string; x: number; y: number; section: string }[] = []
   for (const stat of stats) {
     if (plot.hiddenSections.includes(stat.section)) continue
     const existing = plot.labels.find((l) => l.kind === 'section' && l.section === stat.section)
+    const text = sectionLabelText(stat)
     if (existing) {
-      labels.push({ ...existing, text: sectionLabelText(stat) })
+      labels.push({ ...existing, text })
       continue
     }
     const players = plot.placements.filter((p) => p.section === stat.section)
-    const cx = players.reduce((s, p) => s + p.x, 0) / players.length
-    const cy = players.reduce((s, p) => s + p.y, 0) / players.length
-    const conductor = conductorOf(plot.placements)
-    let lx = cx
-    let ly = Math.max(...players.map((p) => p.y)) + 2.4
-    if (conductor) {
-      const dx = cx - conductor.x
-      const dy = cy - conductor.y
-      const len = Math.hypot(dx, dy) || 1
-      lx = cx + (dx / len) * 3.4
-      ly = cy + (dy / len) * 3.4
+    if (!players.length) continue
+    const at = proposeSectionLabel(players, conductor, text)
+    fresh.push({ text, x: at.x, y: at.y, section: stat.section })
+  }
+  if (fresh.length) {
+    const obstacles = plot.placements.map((p) => cornersBox(iconCorners(p)))
+    relaxLabels(fresh, obstacles, conductor?.x ?? 0)
+    for (const item of fresh) {
+      labels.push({
+        id: uid(),
+        kind: 'section',
+        section: item.section,
+        text: item.text,
+        x: round3(item.x),
+        y: round3(item.y),
+      })
     }
-    labels.push({
-      id: uid(),
-      kind: 'section',
-      section: stat.section,
-      text: sectionLabelText(stat),
-      x: lx,
-      y: ly,
-    })
   }
   return { ...plot, labels }
 }

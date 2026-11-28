@@ -2,6 +2,7 @@ import { iconBox, iconDataUrl, iconMeta, resolveIconId } from '../icons/library'
 import {
   axes,
   blockZone,
+  CONDUCTOR_HIT,
   rotateHandle,
   rowZone,
   specOf,
@@ -317,12 +318,20 @@ function ConductorUnit({ x, y, rotation, frame }: { x: number; y: number; rotati
   const desk = iconBox(stand)
   const loc = toLocal(frame, x, y)
   const foot = box.h - box.ay
+  // The group faces upstage. The score desk sits just in front of the raised hands,
+  // lip toward the conductor, so the stand and the figure read as one piece.
+  const lipFromTop = 0.28
+  // Just upstage of the raised hands, so the desk meets the figure instead of floating past the baton or covering the head.
+  const lipY = -3.05
+  const centerY = lipY - (desk.h / 2 - lipFromTop)
   return (
     <g transform={`translate(${loc.x} ${loc.y}) rotate(${rotation + 180})`}>
       <rect x={-1.6} y={foot - 2.4} width={3.2} height={3.5} rx={0.08} fill="none" stroke="#161616" strokeWidth={0.045} />
       <rect x={-1.35} y={foot - 2.15} width={2.7} height={3.05} rx={0.05} fill="none" stroke="#161616" strokeWidth={0.03} />
       <image href={href} x={-box.ax} y={-box.ay} width={box.w} height={box.h} />
-      <image href={standHref} x={-desk.w / 2} y={-box.ay - desk.h - 0.15} width={desk.w} height={desk.h} />
+      <g transform={`translate(0 ${centerY}) rotate(180)`}>
+        <image href={standHref} x={-desk.w / 2} y={-desk.h / 2} width={desk.w} height={desk.h} />
+      </g>
     </g>
   )
 }
@@ -363,7 +372,7 @@ function SelectionChrome({
 }) {
   const unit = placement.instrumentId === 'conductor-unit'
   const meta = iconMeta(unit ? 'conductor' : resolveIconId(placement.instrumentId, placement.figure))
-  const box = unit ? { w: 4.2, h: 9.2, ax: 2.1, ay: 6.5 } : meta ? iconBox(meta) : { w: 2, h: 3, ax: 1, ay: 1 }
+  const box = unit ? CONDUCTOR_HIT : meta ? iconBox(meta) : { w: 2, h: 3, ax: 1, ay: 1 }
   const loc = toLocal(frame, placement.x, placement.y)
   const color = level === 'red' ? '#b91c1c' : level === 'amber' ? '#c2410c' : '#8d5a32'
   const handle = rotateHandle(placement)
