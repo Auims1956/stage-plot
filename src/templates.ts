@@ -1,6 +1,6 @@
 import { cloneSpecs, FACTORY_SPECS } from './factory'
 import { iconCorners } from './geometry'
-import { chairWidthFeet, deskPlayer } from './desks'
+import { chairWidthFeet, deskPlayer, stringRowStep, rowSeparation } from './desks'
 import { iconBox, iconMeta } from './icons/library'
 import { applyFacing, conductorPlacement, labelFootprint, syncLabels } from './model'
 import type { InstrumentSpec, Placement, Plot, Stage } from './types'
@@ -197,12 +197,13 @@ export interface BuiltInTemplate {
  * Each step is Alan's row spacing, opened up only where the stand and the
  * drawing in front of it need the room.
  */
-const r1 = 30
-const r2 = 40
-const rWind = 50
-const rWind2 = 60
-const rBack = 69
-const rPerc = 80
+const r1 = 32
+const r2 = r1 + stringRowStep(['violin-desk', 'cello-desk'], ['violin-desk', 'viola-desk'], FACTORY_SPECS)
+const rBass = r2 + stringRowStep(['viola-desk', 'cello-desk'], ['string-bass'], FACTORY_SPECS)
+const rWind = r2 + rowSeparation(['violin-desk', 'viola-desk'], ['flute', 'oboe'], FACTORY_SPECS)
+const rWind2 = rWind + rowSeparation(['flute', 'oboe'], ['clarinet', 'bassoon'], FACTORY_SPECS)
+const rBack = rWind2 + rowSeparation(['clarinet', 'bassoon'], ['horn', 'trumpet', 'trombone'], FACTORY_SPECS)
+const rPerc = rBack + rowSeparation(['horn', 'trumpet', 'trombone'], ['timpani', 'snare-drum', 'cymbals', 'bass-drum'], FACTORY_SPECS)
 
 function arc(instrumentId: string, section: string, count: number, radius: number, centerDeg: number): Row {
   return { instrumentId, section, count, perStand: 1, radius, centerDeg }
@@ -255,7 +256,7 @@ function stringRows(): Row[] {
     ],
     -50,
   )
-  const basses = rank(r2 + 12, [{ id: 'string-bass', section: 'Bass', count: 4 }], 42)
+  const basses = rank(rBass, [{ id: 'string-bass', section: 'Bass', count: 4 }], 46)
   return [...frontLeft.rows, ...frontRight.rows, ...behind.rows, ...basses.rows]
 }
 
@@ -271,7 +272,7 @@ function chamberStringRows(): Row[] {
     ],
     -48,
   )
-  const basses = rank(r2 + 12, [{ id: 'string-bass', section: 'Bass', count: 2 }], 40)
+  const basses = rank(rBass, [{ id: 'string-bass', section: 'Bass', count: 2 }], 44)
   return [...frontLeft.rows, ...frontRight.rows, ...behind.rows, ...basses.rows]
 }
 
@@ -311,8 +312,8 @@ export const BUILTIN_TEMPLATES: BuiltInTemplate[] = [
             { id: 'timpani', section: 'Timpani', count: 1 },
             { id: 'bass-drum', section: 'Percussion', count: 1 },
           ], -16).rows,
-          arc('harp', 'Harp', 1, 36, -60),
-          arc('piano', 'Piano', 1, 54, -56),
+          arc('harp', 'Harp', 1, r1 + 8, -62),
+          arc('piano', 'Piano', 1, r1 + 18, -66),
         ],
         specs,
       ),

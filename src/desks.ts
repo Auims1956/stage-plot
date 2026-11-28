@@ -78,6 +78,85 @@ function iconFrontFeet(iconId: string): number {
   return Math.max(0, box.h - box.ay)
 }
 
+/** Upstage reach of the drawing from its anchor. For a seated player this is the chair back. */
+export function chairUpstageFeet(playerId: string): number {
+  const meta = iconMeta(deskPlayer(playerId) ?? playerId)
+  if (!meta) return 2
+  return iconBox(meta).ay
+}
+
+/** How far the stand's audience edge sits downstage of the player anchor. */
+export function standAudienceReach(playerId: string, specs?: InstrumentSpec[]): number {
+  const id = deskPlayer(playerId) ?? playerId
+  const spec = playerSpec(specs, id)
+  if (spec && spec.standDistance <= 0 && !isDesk(playerId)) return iconFrontFeet(id)
+  const stand = iconMeta('music-stand')
+  const pastLip = stand ? iconBox(stand).ay : 0.85
+  return iconFrontFeet(id) + clearFeet(spec) + pastLip
+}
+
+export const STRING_IDS = new Set([
+  'violin',
+  'violin-female',
+  'viola',
+  'cello',
+  'string-bass',
+  'violin-desk',
+  'viola-desk',
+  'cello-desk',
+])
+
+export function isStringId(id: string): boolean {
+  return STRING_IDS.has(id) || STRING_IDS.has(deskPlayer(id) ?? '')
+}
+
+/**
+ * Extra radius so the back row's stand sits 1 ft behind the front row's chair back.
+ * Measured from the upstage edge of the front chair to the downstage edge of the next stand.
+ */
+export function stringRowStep(frontIds: string[], backIds: string[], specs?: InstrumentSpec[]): number {
+  const chair = Math.max(...frontIds.map(chairUpstageFeet))
+  const stand = Math.max(...backIds.map((id) => standAudienceReach(id, specs)))
+  return chair + stand + 1
+}
+
+function drawnWidth(id: string): number {
+  const meta = iconMeta(deskPlayer(id) ?? id)
+  return meta ? iconBox(meta).w : 3
+}
+
+/** Chord between two neighboring anchors, desks included. */
+export function neighborGap(a: string, b: string, specs?: InstrumentSpec[]): number {
+  const da = deskPlayer(a)
+  const db = deskPlayer(b)
+  if (da && db) {
+    const gapOf = (player: string) => {
+      const spec = playerSpec(specs, player)
+      return Math.max(spec?.width.value ?? 2.75, drawnWidth(player) + 1.1)
+    }
+    const internalA = chairWidthFeet(da) + CLEAR_FEET
+    const internalB = chairWidthFeet(db) + CLEAR_FEET
+    if (da === db) return internalA + gapOf(da)
+    return (internalA + internalB) / 2 + (gapOf(da) + gapOf(db)) / 2
+  }
+  const sa = playerSpec(specs, deskPlayer(a) ?? a)
+  const sb = playerSpec(specs, deskPlayer(b) ?? b)
+  const table = ((sa?.width.value ?? 3) + (sa?.extraRight ?? 0) + (sb?.width.value ?? 3)) / 2
+  return Math.max(table, (drawnWidth(a) + drawnWidth(b)) / 2 + 0.6)
+}
+
+/** How much further upstage the next row's anchors sit. Strings use the 1 ft chair-to-stand rule. */
+export function rowSeparation(frontIds: string[], backIds: string[], specs?: InstrumentSpec[]): number {
+  if (!frontIds.length || !backIds.length) return 6
+  const chair = Math.max(...frontIds.map(chairUpstageFeet))
+  const stand = Math.max(...backIds.map((id) => standAudienceReach(id, specs)))
+  if (frontIds.every(isStringId) && backIds.every(isStringId)) return chair + stand + 1
+  const table = Math.max(
+    ...backIds.map((id) => playerSpec(specs, deskPlayer(id) ?? id)?.depth.value ?? 4),
+  )
+  return Math.max(chair + stand + 0.75, table)
+}
+
 function drawnIconId(placement: Placement): string {
   if (
     placement.figure === 'female' &&

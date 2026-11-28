@@ -75,7 +75,11 @@ function mergeSpecs(incoming: InstrumentSpec[] | undefined): InstrumentSpec[] {
   return FACTORY_SPECS.map((factory) => {
     const found = byId.get(factory.id)
     if (!found) return cloneSpecs([factory])[0]
-    return normalizeSpec({ ...factory, ...found, id: factory.id, name: found.name || factory.name })
+    const merged = normalizeSpec({ ...factory, ...found, id: factory.id, name: found.name || factory.name })
+    if ((merged.category === 'woodwinds' || merged.category === 'brass') && merged.standDistance === 2) {
+      return { ...merged, standDistance: 1.5 }
+    }
+    return merged
   })
 }
 

@@ -188,6 +188,44 @@ export function PlotContent({
           )}
         </g>
       ))}
+      {plot.stage.showGrid && <StageRuler frame={frame} />}
+    </g>
+  )
+}
+
+/** 0, 5, 10… outside the stage border. The stage interior stays free of text. */
+function StageRuler({ frame }: { frame: Frame }) {
+  const across: number[] = []
+  const deep: number[] = []
+  for (let n = 0; n <= frame.width + 0.01; n += 5) across.push(Math.round(n))
+  for (let n = 0; n <= frame.height + 0.01; n += 5) deep.push(Math.round(n))
+  const label = {
+    fontFamily: 'Georgia, serif',
+    fontSize: 0.85,
+    fill: '#3a342c',
+  }
+  return (
+    <g className="stage-ruler">
+      {across.map((n) => (
+        <g key={`x${n}`}>
+          <text x={n} y={-0.55} textAnchor="middle" {...label}>
+            {n}
+          </text>
+          <text x={n} y={frame.height + 1.35} textAnchor="middle" {...label}>
+            {n}
+          </text>
+        </g>
+      ))}
+      {deep.map((n) => (
+        <g key={`y${n}`}>
+          <text x={-0.4} y={frame.height - n + 0.28} textAnchor="end" {...label}>
+            {n}
+          </text>
+          <text x={frame.width + 0.4} y={frame.height - n + 0.28} textAnchor="start" {...label}>
+            {n}
+          </text>
+        </g>
+      ))}
     </g>
   )
 }

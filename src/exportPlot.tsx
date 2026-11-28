@@ -19,7 +19,7 @@ export function plotSvg(plot: Plot, showSpacing: boolean): { xml: string; width:
     root.render(
       <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
         <rect width={width} height={height} fill="#ffffff" />
-        <g transform={`translate(${64} ${marginY}) scale(${px})`}>
+        <g transform={`translate(${88} ${marginY + 28}) scale(${px})`}>
           <PlotContent plot={plot} showSpacing={showSpacing} showLabels selected={[]} warnings={[]} />
         </g>
       </svg>,

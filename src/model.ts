@@ -1,4 +1,4 @@
-import { deskParts, deskPlayer, isDesk, RETIRED_INSTRUMENTS } from './desks'
+import { deskParts, deskPlayer, isDesk, neighborGap, RETIRED_INSTRUMENTS, rowSeparation } from './desks'
 import { cloneSpecs, FACTORY_SPECS } from './factory'
 import {
   conductorOf,
@@ -108,6 +108,58 @@ export function setRotation(plot: Plot, id: string, rotation: number, manual: bo
     return { ...p, rotation, faceConductor: manual ? false : p.faceConductor }
   })
   return { ...plot, placements }
+}
+
+/**
+ * Put every player back on the default gaps, keeping section order and the arc around the conductor.
+ * String rows leave 1 ft from the front chair back to the next stand. Undo restores the previous plot.
+ */
+export function restoreDefaultSpacing(plot: Plot): Plot {
+  const conductor = conductorOf(plot.placements)
+  if (!conductor) return plot
+  const polar = plot.placements
+    .filter((p) => p.instrumentId !== 'conductor-unit')
+    .map((p) => ({
+      p,
+      r: Math.hypot(p.x - conductor.x, p.y - conductor.y),
+      a: Math.atan2(p.x - conductor.x, p.y - conductor.y),
+    }))
+    .sort((a, b) => a.r - b.r || a.a - b.a)
+  if (!polar.length) return plot
+  const rows: (typeof polar)[] = []
+  for (const item of polar) {
+    const row = rows[rows.length - 1]
+    const mean = row ? row.reduce((s, entry) => s + entry.r, 0) / row.length : 0
+    if (!row || Math.abs(item.r - mean) > 3.5) rows.push([item])
+    else row.push(item)
+  }
+  let radius = Math.max(12, rows[0].reduce((s, entry) => s + entry.r, 0) / rows[0].length)
+  const placed: Placement[] = []
+  let previous: string[] = []
+  for (const row of rows) {
+    row.sort((a, b) => a.a - b.a)
+    const ids = row.map((entry) => entry.p.instrumentId)
+    if (previous.length) radius += rowSeparation(previous, ids, plot.specs)
+    const center = row.reduce((s, entry) => s + entry.a, 0) / row.length
+    const gaps = row.slice(1).map((entry, index) => neighborGap(row[index].p.instrumentId, entry.p.instrumentId, plot.specs))
+    const steps = gaps.map((gap) => 2 * Math.asin(Math.min(0.99, gap / (2 * Math.max(radius, 1)))))
+    const total = steps.reduce((s, n) => s + n, 0)
+    let cursor = center - total / 2
+    row.forEach((entry, index) => {
+      if (index > 0) cursor += steps[index - 1]
+      placed.push({
+        ...entry.p,
+        x: conductor.x + Math.sin(cursor) * radius,
+        y: conductor.y + Math.cos(cursor) * radius,
+      })
+    })
+    previous = ids
+  }
+  const conductorPlacement = plot.placements.find((p) => p.instrumentId === 'conductor-unit')
+  return applyFacing({
+    ...plot,
+    placements: conductorPlacement ? [conductorPlacement, ...placed] : placed,
+  })
 }
 
 export function reaim(plot: Plot, ids: string[] | 'all'): Plot {

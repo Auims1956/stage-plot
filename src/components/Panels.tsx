@@ -171,6 +171,7 @@ export function Inspector({
   onRemoveRiser,
   onLabel,
   onDeleteLabel,
+  onRestoreSpacing,
 }: {
   plot: Plot
   selected: string[]
@@ -189,6 +190,7 @@ export function Inspector({
   onRemoveRiser: (id: string) => void
   onLabel: (id: string, text: string) => void
   onDeleteLabel: (id: string) => void
+  onRestoreSpacing: () => void
 }) {
   const players = plot.placements.filter((p) => selected.includes(p.id))
   const one = players.length === 1 ? players[0] : undefined
@@ -351,6 +353,7 @@ export function Inspector({
           ))}
         </ul>
         <button type="button" onClick={() => onReaim('all')}>Re-aim everyone</button>
+        <button type="button" onClick={onRestoreSpacing}>Restore default spacing</button>
       </section>
       <datalist id="sections">
         {['1st Violin', '2nd Violin', 'Viola', 'Cello', 'Bass', 'Flute', 'Oboe', 'Clarinet', 'Bassoon', 'Horn', 'Trumpet', 'Trombone', 'Tuba', 'Harp', 'Piano', 'Celeste', 'Timpani', 'Percussion'].map((s) => (
@@ -421,6 +424,35 @@ export function SettingsDialog({
         {scope === 'plot' && <button type="button" onClick={onApplyDefaults}>Copy my defaults onto this plot</button>}
         <button type="button" onClick={() => write(resetSpecsToFactory(specs))}>Reset all to standard</button>
       </div>
+      <div className="unit-row">
+        {(
+          [
+            ['strings', 'Strings'],
+            ['woodwinds', 'Woodwinds'],
+            ['brass', 'Brass'],
+            ['percussion', 'Percussion'],
+          ] as const
+        ).map(([category, label]) => {
+          const sample = specs.find((s) => s.category === category && s.standDistance > 0)
+          if (!sample) return null
+          return (
+            <label key={category}>
+              {label} stand ft
+              <Num
+                value={sample.standDistance}
+                onChange={(n) =>
+                  write(
+                    specs.map((s) =>
+                      s.category === category && s.standDistance > 0 ? normalizeSpec({ ...s, standDistance: n }) : s,
+                    ),
+                  )
+                }
+              />
+            </label>
+          )
+        })}
+      </div>
+      <p className="fine">Woodwinds and brass default to 1.5 ft in front of the player. Strings, percussion, and everyone else default to 2 ft.</p>
       <div className="table-wrap">
         <table>
           <thead>

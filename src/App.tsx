@@ -7,6 +7,7 @@ import {
   arrangeArc,
   deletePlacements,
   duplicatePlacements,
+  restoreDefaultSpacing,
   finishGesture,
   movePlacements,
   pairIntoStands,
@@ -60,13 +61,13 @@ export default function App() {
     const box = wrapRef.current?.getBoundingClientRect()
     if (!box || box.width < 40 || box.height < 40) return
     const frame = stageFrame(plot.stage)
-    const drawW = frame.width + 2
+    const drawW = frame.width + 5
     const drawH = frame.height + 8
     const px = clampZoom(Math.min((box.width - 28) / drawW, (box.height - 28) / drawH))
     setView({
       px,
-      panX: (box.width - frame.width * px) / 2,
-      panY: (box.height - (frame.height + 6) * px) / 2,
+      panX: (box.width - frame.width * px) / 2 + 1.6 * px,
+      panY: (box.height - frame.height * px) / 2,
     })
   }
 
@@ -366,6 +367,13 @@ export default function App() {
                 hiddenSections: label?.section ? [...plot.hiddenSections, label.section] : plot.hiddenSections,
               })
               setSelected([])
+            }}
+            onRestoreSpacing={() => {
+              const ok = window.confirm(
+                'Re-space this plot to the default gaps? Sections stay in order around the conductor. You can undo this.',
+              )
+              if (!ok) return
+              change(restoreDefaultSpacing(plot))
             }}
           />
         )}

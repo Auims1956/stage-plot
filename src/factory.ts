@@ -438,7 +438,9 @@ export const FACTORY_SPECS: InstrumentSpec[] = [
     spaceMode: 'none',
     notes: 'Conductor, podium, and score stand in one drawing. He faces upstage, toward the players. Delete removes him like any other item.',
   }),
-]
+].map((spec) =>
+  spec.category === 'woodwinds' || spec.category === 'brass' ? { ...spec, standDistance: 1.5 } : spec,
+)
 
 export function cloneSpecs(specs: InstrumentSpec[]): InstrumentSpec[] {
   return specs.map((s) => ({
