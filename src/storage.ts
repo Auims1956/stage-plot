@@ -79,6 +79,13 @@ function mergeSpecs(incoming: InstrumentSpec[] | undefined): InstrumentSpec[] {
   })
 }
 
+/** The old default was 2 ft. Anything still stored as 2 is that default, and becomes 1 ft. */
+function migrateGrid(grid: number | undefined): number {
+  if (!(grid && grid > 0)) return 1
+  if (Math.abs(grid - 2) < 1e-6) return 1
+  return grid
+}
+
 function normalizePlot(plot: Plot): Plot {
   const specs = mergeSpecs(plot.specs)
   const placements = (plot.placements ?? []).filter((p) => !RETIRED_INSTRUMENTS.has(p.instrumentId))
@@ -90,7 +97,7 @@ function normalizePlot(plot: Plot): Plot {
     hiddenSections: plot.hiddenSections ?? [],
     stage: {
       ...plot.stage,
-      grid: plot.stage.grid > 0 ? plot.stage.grid : 1,
+      grid: migrateGrid(plot.stage.grid),
       risers: plot.stage.risers ?? [],
       frontWidth: plot.stage.frontWidth || plot.stage.width,
       curve: plot.stage.curve || 0,

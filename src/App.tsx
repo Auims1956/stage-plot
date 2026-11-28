@@ -259,8 +259,6 @@ export default function App() {
         onSnap={store.setSnap}
         showSpacing={store.showSpacing}
         onSpacing={() => store.setShowSpacing(!store.showSpacing)}
-        showLabels={store.showLabels}
-        onLabels={() => store.setShowLabels(!store.showLabels)}
         respect={store.respectSpacing}
         onRespect={() => store.setRespectSpacing(!store.respectSpacing)}
         zoom={view.px}
@@ -360,17 +358,6 @@ export default function App() {
             onLabel={(id, text) =>
               change({ ...plot, labels: plot.labels.map((l) => (l.id === id ? { ...l, text, kind: 'text' } : l)) })
             }
-            onAddText={() => {
-              const label = {
-                id: uid(),
-                x: plot.stage.width / 2,
-                y: plot.stage.depth - 2,
-                kind: 'text' as const,
-                text: 'Label',
-              }
-              change({ ...plot, labels: [...plot.labels, label] })
-              setSelected([label.id])
-            }}
             onDeleteLabel={(id) => {
               const label = plot.labels.find((l) => l.id === id)
               change({

@@ -34,8 +34,6 @@ export function Toolbar({
   onSnap,
   showSpacing,
   onSpacing,
-  showLabels,
-  onLabels,
   respect,
   onRespect,
   zoom,
@@ -54,8 +52,6 @@ export function Toolbar({
   onSnap: (snap: 'off' | 'grid' | 'foot' | 'fine') => void
   showSpacing: boolean
   onSpacing: () => void
-  showLabels: boolean
-  onLabels: () => void
   respect: boolean
   onRespect: () => void
   zoom: number
@@ -84,7 +80,6 @@ export function Toolbar({
           </select>
         </label>
         <button type="button" className={showSpacing ? 'on' : ''} onClick={onSpacing}>Spacing</button>
-        <button type="button" className={showLabels ? 'on' : ''} onClick={onLabels}>Labels</button>
         <button type="button" className={respect ? 'on' : ''} onClick={onRespect}>Respect gaps</button>
         <button type="button" onClick={() => onZoom(zoom / 1.15)} aria-label="Zoom out" title="Zoom out">−</button>
         <span className="zoom" title="Zoom">{Math.round((zoom / ZOOM_BASE) * 100)}%</span>
@@ -176,7 +171,6 @@ export function Inspector({
   onRemoveRiser,
   onLabel,
   onDeleteLabel,
-  onAddText,
 }: {
   plot: Plot
   selected: string[]
@@ -195,7 +189,6 @@ export function Inspector({
   onRemoveRiser: (id: string) => void
   onLabel: (id: string, text: string) => void
   onDeleteLabel: (id: string) => void
-  onAddText: () => void
 }) {
   const players = plot.placements.filter((p) => selected.includes(p.id))
   const one = players.length === 1 ? players[0] : undefined
@@ -341,7 +334,7 @@ export function Inspector({
         </div>
       </section>
       <section>
-        <h2>Title block</h2>
+        <h2>Session</h2>
         <label>Project <input value={plot.title.project} onChange={(e) => onTitle({ project: e.target.value })} /></label>
         <label>Studio <input value={plot.title.studio} onChange={(e) => onTitle({ studio: e.target.value })} /></label>
         <label>Date <input type="date" value={plot.title.date} onChange={(e) => onTitle({ date: e.target.value })} /></label>
@@ -358,7 +351,6 @@ export function Inspector({
           ))}
         </ul>
         <button type="button" onClick={() => onReaim('all')}>Re-aim everyone</button>
-        <button type="button" onClick={onAddText}>Add text label</button>
       </section>
       <datalist id="sections">
         {['1st Violin', '2nd Violin', 'Viola', 'Cello', 'Bass', 'Flute', 'Oboe', 'Clarinet', 'Bassoon', 'Horn', 'Trumpet', 'Trombone', 'Tuba', 'Harp', 'Piano', 'Celeste', 'Timpani', 'Percussion'].map((s) => (
@@ -650,8 +642,8 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
         <li>Drag empty stage to box-select. Middle-drag, or hold Space and drag, to pan.</li>
         <li>Arrow keys nudge. Shift nudges by 6 inches.</li>
         <li>Drag the round handle to rotate. Hold Shift to snap to 15°.</li>
-        <li>Violins, violas, and cellos share a stand in pairs. Add a section to pair them automatically.</li>
-        <li>Spacing zones are the clearance around each player. The drawings stay at real size: every chair is 2 ft wide.</li>
+        <li>A violin, viola, or cello desk is two players with 2 ft of clear space between the chairs and one stand centered 2 ft in front.</li>
+        <li>Every other player has a music stand built in, 2 ft in front, except the conductor, harp, and piano. The grid is 1 ft.</li>
         <li>Open… holds Save plot, Open, Save as template, New from template, and JSON backup. The plot name at the top renames the open plot.</li>
         <li>Sizes you edit under “My defaults” are used for the next plot. Reset puts the studio table back.</li>
       </ul>

@@ -1,4 +1,4 @@
-import { deskMembers, deskParts, isDesk } from './desks'
+import { deskMembers, deskParts, isDesk, playerStand } from './desks'
 import type { InstrumentSpec, Placement, Stage, Warning } from './types'
 import { iconBox, iconMeta, resolveIconId } from './icons/library'
 
@@ -176,32 +176,54 @@ function drawnMeta(p: Placement) {
   return iconMeta(resolveIconId(p.instrumentId, p.figure))
 }
 
-/** World corners of the drawn icon, including the conductor unit. */
+/** Rotated quads for the drawing and its stand. Desks contribute both players and the shared stand. */
+export function iconParts(p: Placement, specs?: InstrumentSpec[]): Pt[][] {
+  if (isDesk(p.instrumentId)) {
+    const parts = deskParts(p, specs)
+    if (!parts) return [placedCorners(p, { x: -1, y: -1, w: 2, h: 2 }, p.rotation)]
+    return [
+      ...iconParts({ ...p, instrumentId: parts.player, x: parts.left.x, y: parts.left.y, noStand: true }, specs),
+      ...iconParts({ ...p, instrumentId: parts.player, x: parts.right.x, y: parts.right.y, noStand: true }, specs),
+      ...iconParts({ ...p, instrumentId: 'music-stand', x: parts.stand.x, y: parts.stand.y, noStand: true }, specs),
+    ]
+  }
+  const meta = drawnMeta(p)
+  if (!meta) return [placedCorners(p, { x: -1, y: -1, w: 2, h: 2 }, p.rotation)]
+  if (p.instrumentId === 'percussion-area') {
+    const w = p.w ?? 18
+    const d = p.d ?? 12.5
+    return [placedCorners(p, { x: -w / 2, y: -d / 2, w, h: d }, p.rotation)]
+  }
+  const box = iconBox(meta)
+  const body = placedCorners(p, { x: -box.ax, y: -box.ay, w: box.w, h: box.h }, p.rotation + meta.baseRotation)
+  const pose = playerStand(p, specs)
+  const stand = pose ? iconMeta('music-stand') : undefined
+  if (!pose || !stand) return [body]
+  const sbox = iconBox(stand)
+  const standCorners = placedCorners(
+    { x: pose.x, y: pose.y },
+    { x: -sbox.ax, y: -sbox.ay, w: sbox.w, h: sbox.h },
+    p.rotation + stand.baseRotation,
+  )
+  return [body, standCorners]
+}
+
+function partsOverlap(a: Pt[][], b: Pt[][]): boolean {
+  for (const pa of a) for (const pb of b) if (drawingsOverlap(pa, pb)) return true
+  return false
+}
+
+/** World corners of the drawn icon, including the conductor unit and any baked stand. */
 export function iconCorners(p: Placement, specs?: InstrumentSpec[]): Pt[] {
   if (isDesk(p.instrumentId)) {
     const parts = deskParts(p, specs)
     if (!parts) return placedCorners(p, { x: -1, y: -1, w: 2, h: 2 }, p.rotation)
     const pts = [
-      ...iconCorners({ ...p, instrumentId: parts.player, x: parts.left.x, y: parts.left.y }),
-      ...iconCorners({ ...p, instrumentId: parts.player, x: parts.right.x, y: parts.right.y }),
-      ...iconCorners({ ...p, instrumentId: 'music-stand', x: parts.stand.x, y: parts.stand.y }),
+      ...iconCorners({ ...p, instrumentId: parts.player, x: parts.left.x, y: parts.left.y, noStand: true }, specs),
+      ...iconCorners({ ...p, instrumentId: parts.player, x: parts.right.x, y: parts.right.y, noStand: true }, specs),
+      ...iconCorners({ ...p, instrumentId: 'music-stand', x: parts.stand.x, y: parts.stand.y, noStand: true }, specs),
     ]
-    let minX = Infinity
-    let maxX = -Infinity
-    let minY = Infinity
-    let maxY = -Infinity
-    for (const q of pts) {
-      minX = Math.min(minX, q.x)
-      maxX = Math.max(maxX, q.x)
-      minY = Math.min(minY, q.y)
-      maxY = Math.max(maxY, q.y)
-    }
-    return [
-      { x: minX, y: minY },
-      { x: maxX, y: minY },
-      { x: maxX, y: maxY },
-      { x: minX, y: maxY },
-    ]
+    return boundsOf(pts)
   }
   if (p.instrumentId === 'percussion-area') {
     const w = p.w ?? 18
@@ -213,7 +235,36 @@ export function iconCorners(p: Placement, specs?: InstrumentSpec[]): Pt[] {
     return placedCorners(p, { x: -1, y: -1, w: 2, h: 2 }, p.rotation)
   }
   const box = iconBox(meta)
-  return placedCorners(p, { x: -box.ax, y: -box.ay, w: box.w, h: box.h }, p.rotation + meta.baseRotation)
+  const body = placedCorners(p, { x: -box.ax, y: -box.ay, w: box.w, h: box.h }, p.rotation + meta.baseRotation)
+  const pose = playerStand(p, specs)
+  const stand = pose ? iconMeta('music-stand') : undefined
+  if (!pose || !stand) return body
+  const sbox = iconBox(stand)
+  const standCorners = placedCorners(
+    { x: pose.x, y: pose.y },
+    { x: -sbox.ax, y: -sbox.ay, w: sbox.w, h: sbox.h },
+    p.rotation + stand.baseRotation,
+  )
+  return boundsOf([...body, ...standCorners])
+}
+
+function boundsOf(pts: Pt[]): Pt[] {
+  let minX = Infinity
+  let maxX = -Infinity
+  let minY = Infinity
+  let maxY = -Infinity
+  for (const q of pts) {
+    minX = Math.min(minX, q.x)
+    maxX = Math.max(maxX, q.x)
+    minY = Math.min(minY, q.y)
+    maxY = Math.max(maxY, q.y)
+  }
+  return [
+    { x: minX, y: minY },
+    { x: maxX, y: minY },
+    { x: maxX, y: maxY },
+    { x: minX, y: maxY },
+  ]
 }
 
 function skipSpacing(id: string): boolean {
@@ -290,11 +341,11 @@ export function warningsFor(placements: Placement[], specs: InstrumentSpec[]): W
       }
     }
   }
-  const figures = players.map((p) => ({ p, corners: iconCorners(p) }))
+  const figures = players.map((p) => ({ p, parts: iconParts(p, specs) }))
   for (let i = 0; i < figures.length; i++) {
     for (let j = i + 1; j < figures.length; j++) {
       if (figures[i].p.id === figures[j].p.id) continue
-      if (!drawingsOverlap(figures[i].corners, figures[j].corners)) continue
+      if (!partsOverlap(figures[i].parts, figures[j].parts)) continue
       bump(figures[i].p.id, 'red', 'Drawings overlap')
       bump(figures[j].p.id, 'red', 'Drawings overlap')
     }
@@ -302,7 +353,7 @@ export function warningsFor(placements: Placement[], specs: InstrumentSpec[]): W
   for (const stand of standFootprints(placements, specs)) {
     for (const figure of figures) {
       if (stand.owners.has(figure.p.id)) continue
-      if (!drawingsOverlap(stand.corners, figure.corners)) continue
+      if (!partsOverlap([stand.corners], figure.parts)) continue
       bump(figure.p.id, 'red', 'A music stand overlaps this player')
     }
   }
@@ -341,15 +392,6 @@ function standFootprints(
   if (!meta) return []
   const box = iconBox(meta)
   const out: { corners: Pt[]; owners: Set<string> }[] = []
-  const groups = new Map<string, Placement[]>()
-  for (const p of placements) {
-    if (p.noStand || !p.standId) continue
-    const spec = specOf(specs, p.instrumentId)
-    if (!spec.usesStand) continue
-    const list = groups.get(p.standId) ?? []
-    list.push(p)
-    groups.set(p.standId, list)
-  }
   const push = (x: number, y: number, rotation: number, owners: Set<string>) => {
     out.push({
       owners,
@@ -360,27 +402,11 @@ function standFootprints(
       ),
     })
   }
-  for (const group of groups.values()) {
-    if (group.length < 2) continue
-    const distance = group.reduce((s, p) => s + specOf(specs, p.instrumentId).standDistance, 0) / group.length
-    const mx = group.reduce((s, p) => s + p.x, 0) / group.length
-    const my = group.reduce((s, p) => s + p.y, 0) / group.length
-    const rotation = meanAngle(group.map((p) => p.rotation))
-    const { front } = axes(rotation)
-    push(mx + front.x * distance, my + front.y * distance, rotation, new Set(group.map((p) => p.id)))
-  }
   for (const p of placements) {
-    const spec = specOf(specs, p.instrumentId)
-    if (p.noStand || !spec.usesStand || spec.standDistance <= 0) continue
-    const group = p.standId ? groups.get(p.standId) : undefined
-    if (group && group.length >= 2) continue
-    const { front } = axes(p.rotation)
-    push(p.x + front.x * spec.standDistance, p.y + front.y * spec.standDistance, p.rotation, new Set([p.id]))
-  }
-  for (const p of placements) {
+    const pose = playerStand(p, specs)
+    if (pose) push(pose.x, pose.y, pose.rotation, new Set([p.id]))
     const parts = deskParts(p, specs)
-    if (!parts) continue
-    push(parts.stand.x, parts.stand.y, parts.rotation, new Set([p.id]))
+    if (parts) push(parts.stand.x, parts.stand.y, parts.rotation, new Set([p.id]))
   }
   return out
 }
@@ -444,11 +470,14 @@ function edgeNormals(poly: Pt[]): Pt[] {
 
 export function rotateHandle(p: Placement, specs?: InstrumentSpec[]): Pt {
   const parts = deskParts(p, specs)
-  if (parts) {
+  const baked = playerStand(p, specs)
+  if (parts || baked) {
     const stand = iconMeta('music-stand')
-    const ahead = parts.distance + (stand ? iconBox(stand).ay : 0.8) + 0.55
+    const distance = parts ? parts.distance : baked!.distance
+    const ahead = distance + (stand ? iconBox(stand).ay : 0.8) + 0.55
+    const origin = parts ? p : { x: p.x, y: p.y }
     const { front } = axes(p.rotation)
-    return { x: p.x + front.x * ahead, y: p.y + front.y * ahead }
+    return { x: origin.x + front.x * ahead, y: origin.y + front.y * ahead }
   }
   const meta = drawnMeta(p)
   const box = meta ? iconBox(meta) : null
@@ -495,6 +524,9 @@ export function pointInRotatedIcon(
     if (stand && pointInDrawn(px, py, parts.stand, placement.rotation + stand.baseRotation, iconBox(stand))) return true
     return false
   }
+  const baked = playerStand(placement, specs)
+  const stand = baked ? iconMeta('music-stand') : undefined
+  if (baked && stand && pointInDrawn(px, py, baked, placement.rotation + stand.baseRotation, iconBox(stand))) return true
   const meta = drawnMeta(placement)
   if (!meta) {
     const dx = px - placement.x

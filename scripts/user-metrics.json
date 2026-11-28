@@ -13,9 +13,9 @@
     ]
   },
   "violin-female": {
-    "scale": "chair",
-    "spanUnits": 855.1,
-    "spanFeet": 2,
+    "scale": "span",
+    "spanUnits": 340,
+    "spanFeet": 0.7989,
     "anchorX": 795.3,
     "anchorY": 1067.6,
     "vb": [
@@ -23,12 +23,13 @@
       0.0,
       1595.0,
       1722.0
-    ]
+    ],
+    "chairUnits": 855.1
   },
   "viola": {
-    "scale": "chair",
-    "spanUnits": 857.43,
-    "spanFeet": 2,
+    "scale": "span",
+    "spanUnits": 378,
+    "spanFeet": 0.7989,
     "anchorX": 884.5,
     "anchorY": 1195.4,
     "vb": [
@@ -36,12 +37,13 @@
       0.0,
       1774.0,
       1928.0
-    ]
+    ],
+    "chairUnits": 857.43
   },
   "cello": {
-    "scale": "chair",
-    "spanUnits": 855.4,
-    "spanFeet": 2,
+    "scale": "span",
+    "spanUnits": 284,
+    "spanFeet": 0.7989,
     "anchorX": 544.5,
     "anchorY": 899.0,
     "vb": [
@@ -49,12 +51,13 @@
       0.0,
       1092.0,
       1798.0
-    ]
+    ],
+    "chairUnits": 855.4
   },
   "flute": {
-    "scale": "chair",
-    "spanUnits": 857.41,
-    "spanFeet": 2,
+    "scale": "span",
+    "spanUnits": 298,
+    "spanFeet": 0.7989,
     "anchorX": 567.9,
     "anchorY": 984.6,
     "vb": [
@@ -62,12 +65,13 @@
       0.0,
       1139.0,
       1641.0
-    ]
+    ],
+    "chairUnits": 857.41
   },
   "oboe": {
-    "scale": "chair",
-    "spanUnits": 855.42,
-    "spanFeet": 2,
+    "scale": "span",
+    "spanUnits": 312,
+    "spanFeet": 0.7989,
     "anchorX": 535.0,
     "anchorY": 1013.4,
     "vb": [
@@ -75,12 +79,13 @@
       0.0,
       1073.0,
       1689.0
-    ]
+    ],
+    "chairUnits": 855.42
   },
   "clarinet": {
-    "scale": "chair",
-    "spanUnits": 856.41,
-    "spanFeet": 2,
+    "scale": "span",
+    "spanUnits": 312,
+    "spanFeet": 0.7989,
     "anchorX": 537.5,
     "anchorY": 1014.6,
     "vb": [
@@ -88,12 +93,13 @@
       0.0,
       1078.0,
       1691.0
-    ]
+    ],
+    "chairUnits": 856.41
   },
   "bass-clarinet": {
-    "scale": "chair",
-    "spanUnits": 856.04,
-    "spanFeet": 2,
+    "scale": "span",
+    "spanUnits": 276,
+    "spanFeet": 0.7989,
     "anchorX": 564.9,
     "anchorY": 1013.3,
     "vb": [
@@ -101,12 +107,13 @@
       0.0,
       1133.0,
       1747.0
-    ]
+    ],
+    "chairUnits": 856.04
   },
   "bassoon": {
-    "scale": "chair",
-    "spanUnits": 856.16,
-    "spanFeet": 2,
+    "scale": "span",
+    "spanUnits": 312,
+    "spanFeet": 0.7989,
     "anchorX": 651.2,
     "anchorY": 980.8,
     "vb": [
@@ -114,12 +121,13 @@
       0.0,
       1306.0,
       1691.0
-    ]
+    ],
+    "chairUnits": 856.16
   },
   "contrabassoon": {
-    "scale": "chair",
-    "spanUnits": 855.29,
-    "spanFeet": 2,
+    "scale": "span",
+    "spanUnits": 276,
+    "spanFeet": 0.7989,
     "anchorX": 564.4,
     "anchorY": 978.3,
     "vb": [
@@ -127,12 +135,13 @@
       0.0,
       1132.0,
       1747.0
-    ]
+    ],
+    "chairUnits": 855.29
   },
   "trumpet": {
-    "scale": "chair",
-    "spanUnits": 857.15,
-    "spanFeet": 2,
+    "scale": "span",
+    "spanUnits": 276,
+    "spanFeet": 0.7989,
     "anchorX": 551.5,
     "anchorY": 1056.0,
     "vb": [
@@ -140,12 +149,13 @@
       0.0,
       1106.0,
       1760.0
-    ]
+    ],
+    "chairUnits": 857.15
   },
   "trombone": {
-    "scale": "chair",
-    "spanUnits": 852.92,
-    "spanFeet": 2,
+    "scale": "span",
+    "spanUnits": 248,
+    "spanFeet": 0.7989,
     "anchorX": 443.8,
     "anchorY": 961.1,
     "vb": [
@@ -153,12 +163,13 @@
       0.0,
       890.0,
       1657.0
-    ]
+    ],
+    "chairUnits": 852.92
   },
   "tuba": {
-    "scale": "chair",
-    "spanUnits": 857.11,
-    "spanFeet": 2,
+    "scale": "span",
+    "spanUnits": 246,
+    "spanFeet": 0.7989,
     "anchorX": 549.5,
     "anchorY": 1004.0,
     "vb": [
@@ -166,12 +177,13 @@
       0.0,
       1102.0,
       1731.0
-    ]
+    ],
+    "chairUnits": 857.11
   },
   "string-bass": {
-    "scale": "chair",
-    "spanUnits": 857.27,
-    "spanFeet": 2,
+    "scale": "span",
+    "spanUnits": 212,
+    "spanFeet": 0.7989,
     "anchorX": 491.6,
     "anchorY": 853.3,
     "vb": [
@@ -179,12 +191,13 @@
       0.0,
       986.0,
       1855.0
-    ]
+    ],
+    "chairUnits": 857.27
   },
   "conductor": {
     "scale": "span",
-    "spanUnits": 209,
-    "spanFeet": 0.617,
+    "spanUnits": 162,
+    "spanFeet": 0.7989,
     "anchorX": 456,
     "anchorY": 1080,
     "baseRotation": 180,
@@ -196,9 +209,9 @@
     ]
   },
   "snare-drum": {
-    "scale": "shoulder",
-    "spanUnits": 595.62,
-    "spanFeet": 1.439,
+    "scale": "span",
+    "spanUnits": 200,
+    "spanFeet": 0.7989,
     "anchorX": 475.2,
     "anchorY": 516.3,
     "vb": [
@@ -210,9 +223,9 @@
     "frac": 0.56
   },
   "cymbals": {
-    "scale": "shoulder",
-    "spanUnits": 617.23,
-    "spanFeet": 1.439,
+    "scale": "span",
+    "spanUnits": 200,
+    "spanFeet": 0.7989,
     "anchorX": 461.0,
     "anchorY": 416.0,
     "vb": [
@@ -224,9 +237,9 @@
     "frac": 0.18
   },
   "marimba": {
-    "scale": "shoulder",
-    "spanUnits": 611.06,
-    "spanFeet": 1.439,
+    "scale": "span",
+    "spanUnits": 200,
+    "spanFeet": 0.7989,
     "anchorX": 824.7,
     "anchorY": 415.7,
     "vb": [
@@ -238,9 +251,9 @@
     "frac": 0.18
   },
   "bass-drum": {
-    "scale": "shoulder",
-    "spanUnits": 613.57,
-    "spanFeet": 1.439,
+    "scale": "span",
+    "spanUnits": 200,
+    "spanFeet": 0.7989,
     "anchorX": 615.3,
     "anchorY": 515.6,
     "vb": [

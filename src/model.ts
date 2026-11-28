@@ -234,7 +234,7 @@ export function pairIntoStands(plot: Plot, ids: string[]): Plot {
   return syncLabels({ ...plot, placements })
 }
 
-/** Split a desk into two players and one stand item at the positions it is drawn. */
+/** Split a desk into two players. Each keeps the stand that is part of the player icon. */
 export function ungroupDesk(plot: Plot, id: string): { plot: Plot; ids: string[] } {
   const desk = plot.placements.find((p) => p.id === id)
   const parts = desk ? deskParts(desk, plot.specs) : null
@@ -242,32 +242,20 @@ export function ungroupDesk(plot: Plot, id: string): { plot: Plot; ids: string[]
   if (!desk || !parts || !player) return { plot, ids: [] }
   const leftId = uid()
   const rightId = uid()
-  const standId = uid()
   const shared = {
     rotation: desk.rotation,
     faceConductor: desk.faceConductor,
     section: desk.section,
     standId: null,
-    noStand: true,
   }
   const made: Placement[] = [
     { id: leftId, instrumentId: player, x: parts.left.x, y: parts.left.y, ...shared },
     { id: rightId, instrumentId: player, x: parts.right.x, y: parts.right.y, ...shared },
-    {
-      id: standId,
-      instrumentId: 'music-stand',
-      x: parts.stand.x,
-      y: parts.stand.y,
-      rotation: desk.rotation,
-      faceConductor: false,
-      section: '',
-      standId: null,
-    },
   ]
   const placements = plot.placements.filter((p) => p.id !== desk.id).concat(made)
   return {
     plot: syncLabels(applyFacing({ ...plot, placements })),
-    ids: [leftId, rightId, standId],
+    ids: [leftId, rightId],
   }
 }
 
@@ -776,7 +764,7 @@ export function syncLabels(plot: Plot): Plot {
       })
     }
   }
-  return { ...plot, labels }
+  return { ...plot, labels: labels.slice(0, 0) }
 }
 
 export function resetSpecsToFactory(specs: InstrumentSpec[], id?: string): InstrumentSpec[] {

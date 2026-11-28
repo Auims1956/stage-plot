@@ -43,11 +43,11 @@ export const ICON_META: Record<string, IconMeta> = {
     "vbH": 1722.0,
     "anchorX": 795.3,
     "anchorY": 1067.6,
-    "scale": "chair",
-    "chairUnits": 0,
+    "scale": "span",
+    "chairUnits": 855.1,
     "shoulderUnits": 0,
-    "spanUnits": 855.1,
-    "spanFeet": 2,
+    "spanUnits": 340,
+    "spanFeet": 0.7989,
     "baseRotation": 0
   },
   "viola": {
@@ -58,11 +58,11 @@ export const ICON_META: Record<string, IconMeta> = {
     "vbH": 1928.0,
     "anchorX": 884.5,
     "anchorY": 1195.4,
-    "scale": "chair",
-    "chairUnits": 0,
+    "scale": "span",
+    "chairUnits": 857.43,
     "shoulderUnits": 0,
-    "spanUnits": 857.43,
-    "spanFeet": 2,
+    "spanUnits": 378,
+    "spanFeet": 0.7989,
     "baseRotation": 0
   },
   "cello": {
@@ -73,11 +73,11 @@ export const ICON_META: Record<string, IconMeta> = {
     "vbH": 1798.0,
     "anchorX": 544.5,
     "anchorY": 899.0,
-    "scale": "chair",
-    "chairUnits": 0,
+    "scale": "span",
+    "chairUnits": 855.4,
     "shoulderUnits": 0,
-    "spanUnits": 855.4,
-    "spanFeet": 2,
+    "spanUnits": 284,
+    "spanFeet": 0.7989,
     "baseRotation": 0
   },
   "flute": {
@@ -88,11 +88,11 @@ export const ICON_META: Record<string, IconMeta> = {
     "vbH": 1641.0,
     "anchorX": 567.9,
     "anchorY": 984.6,
-    "scale": "chair",
-    "chairUnits": 0,
+    "scale": "span",
+    "chairUnits": 857.41,
     "shoulderUnits": 0,
-    "spanUnits": 857.41,
-    "spanFeet": 2,
+    "spanUnits": 298,
+    "spanFeet": 0.7989,
     "baseRotation": 0
   },
   "oboe": {
@@ -103,11 +103,11 @@ export const ICON_META: Record<string, IconMeta> = {
     "vbH": 1689.0,
     "anchorX": 535.0,
     "anchorY": 1013.4,
-    "scale": "chair",
-    "chairUnits": 0,
+    "scale": "span",
+    "chairUnits": 855.42,
     "shoulderUnits": 0,
-    "spanUnits": 855.42,
-    "spanFeet": 2,
+    "spanUnits": 312,
+    "spanFeet": 0.7989,
     "baseRotation": 0
   },
   "clarinet": {
@@ -118,11 +118,11 @@ export const ICON_META: Record<string, IconMeta> = {
     "vbH": 1691.0,
     "anchorX": 537.5,
     "anchorY": 1014.6,
-    "scale": "chair",
-    "chairUnits": 0,
+    "scale": "span",
+    "chairUnits": 856.41,
     "shoulderUnits": 0,
-    "spanUnits": 856.41,
-    "spanFeet": 2,
+    "spanUnits": 312,
+    "spanFeet": 0.7989,
     "baseRotation": 0
   },
   "bass-clarinet": {
@@ -133,11 +133,11 @@ export const ICON_META: Record<string, IconMeta> = {
     "vbH": 1747.0,
     "anchorX": 564.9,
     "anchorY": 1013.3,
-    "scale": "chair",
-    "chairUnits": 0,
+    "scale": "span",
+    "chairUnits": 856.04,
     "shoulderUnits": 0,
-    "spanUnits": 856.04,
-    "spanFeet": 2,
+    "spanUnits": 276,
+    "spanFeet": 0.7989,
     "baseRotation": 0
   },
   "bassoon": {
@@ -148,11 +148,11 @@ export const ICON_META: Record<string, IconMeta> = {
     "vbH": 1691.0,
     "anchorX": 651.2,
     "anchorY": 980.8,
-    "scale": "chair",
-    "chairUnits": 0,
+    "scale": "span",
+    "chairUnits": 856.16,
     "shoulderUnits": 0,
-    "spanUnits": 856.16,
-    "spanFeet": 2,
+    "spanUnits": 312,
+    "spanFeet": 0.7989,
     "baseRotation": 0
   },
   "contrabassoon": {
@@ -163,11 +163,11 @@ export const ICON_META: Record<string, IconMeta> = {
     "vbH": 1747.0,
     "anchorX": 564.4,
     "anchorY": 978.3,
-    "scale": "chair",
-    "chairUnits": 0,
+    "scale": "span",
+    "chairUnits": 855.29,
     "shoulderUnits": 0,
-    "spanUnits": 855.29,
-    "spanFeet": 2,
+    "spanUnits": 276,
+    "spanFeet": 0.7989,
     "baseRotation": 0
   },
   "trumpet": {
@@ -178,11 +178,11 @@ export const ICON_META: Record<string, IconMeta> = {
     "vbH": 1760.0,
     "anchorX": 551.5,
     "anchorY": 1056.0,
-    "scale": "chair",
-    "chairUnits": 0,
+    "scale": "span",
+    "chairUnits": 857.15,
     "shoulderUnits": 0,
-    "spanUnits": 857.15,
-    "spanFeet": 2,
+    "spanUnits": 276,
+    "spanFeet": 0.7989,
     "baseRotation": 0
   },
   "trombone": {
@@ -193,11 +193,11 @@ export const ICON_META: Record<string, IconMeta> = {
     "vbH": 1657.0,
     "anchorX": 443.8,
     "anchorY": 961.1,
-    "scale": "chair",
-    "chairUnits": 0,
+    "scale": "span",
+    "chairUnits": 852.92,
     "shoulderUnits": 0,
-    "spanUnits": 852.92,
-    "spanFeet": 2,
+    "spanUnits": 248,
+    "spanFeet": 0.7989,
     "baseRotation": 0
   },
   "tuba": {
@@ -208,11 +208,11 @@ export const ICON_META: Record<string, IconMeta> = {
     "vbH": 1731.0,
     "anchorX": 549.5,
     "anchorY": 1004.0,
-    "scale": "chair",
-    "chairUnits": 0,
+    "scale": "span",
+    "chairUnits": 857.11,
     "shoulderUnits": 0,
-    "spanUnits": 857.11,
-    "spanFeet": 2,
+    "spanUnits": 246,
+    "spanFeet": 0.7989,
     "baseRotation": 0
   },
   "string-bass": {
@@ -223,11 +223,11 @@ export const ICON_META: Record<string, IconMeta> = {
     "vbH": 1855.0,
     "anchorX": 491.6,
     "anchorY": 853.3,
-    "scale": "chair",
-    "chairUnits": 0,
+    "scale": "span",
+    "chairUnits": 857.27,
     "shoulderUnits": 0,
-    "spanUnits": 857.27,
-    "spanFeet": 2,
+    "spanUnits": 212,
+    "spanFeet": 0.7989,
     "baseRotation": 0
   },
   "conductor": {
@@ -241,8 +241,8 @@ export const ICON_META: Record<string, IconMeta> = {
     "scale": "span",
     "chairUnits": 0,
     "shoulderUnits": 0,
-    "spanUnits": 209,
-    "spanFeet": 0.617,
+    "spanUnits": 162,
+    "spanFeet": 0.7989,
     "baseRotation": 180
   },
   "snare-drum": {
@@ -253,11 +253,11 @@ export const ICON_META: Record<string, IconMeta> = {
     "vbH": 1487.0,
     "anchorX": 475.2,
     "anchorY": 516.3,
-    "scale": "shoulder",
+    "scale": "span",
     "chairUnits": 0,
     "shoulderUnits": 0,
-    "spanUnits": 595.62,
-    "spanFeet": 1.439,
+    "spanUnits": 200,
+    "spanFeet": 0.7989,
     "baseRotation": 0
   },
   "cymbals": {
@@ -268,11 +268,11 @@ export const ICON_META: Record<string, IconMeta> = {
     "vbH": 1486.0,
     "anchorX": 461.0,
     "anchorY": 416.0,
-    "scale": "shoulder",
+    "scale": "span",
     "chairUnits": 0,
     "shoulderUnits": 0,
-    "spanUnits": 617.23,
-    "spanFeet": 1.439,
+    "spanUnits": 200,
+    "spanFeet": 0.7989,
     "baseRotation": 0
   },
   "marimba": {
@@ -283,11 +283,11 @@ export const ICON_META: Record<string, IconMeta> = {
     "vbH": 1486.0,
     "anchorX": 824.7,
     "anchorY": 415.7,
-    "scale": "shoulder",
+    "scale": "span",
     "chairUnits": 0,
     "shoulderUnits": 0,
-    "spanUnits": 611.06,
-    "spanFeet": 1.439,
+    "spanUnits": 200,
+    "spanFeet": 0.7989,
     "baseRotation": 0
   },
   "bass-drum": {
@@ -298,11 +298,11 @@ export const ICON_META: Record<string, IconMeta> = {
     "vbH": 1487.0,
     "anchorX": 615.3,
     "anchorY": 515.6,
-    "scale": "shoulder",
+    "scale": "span",
     "chairUnits": 0,
     "shoulderUnits": 0,
-    "spanUnits": 613.57,
-    "spanFeet": 1.439,
+    "spanUnits": 200,
+    "spanFeet": 0.7989,
     "baseRotation": 0
   },
   "horn": {
@@ -313,11 +313,11 @@ export const ICON_META: Record<string, IconMeta> = {
     "vbH": 54.34,
     "anchorX": 15.22,
     "anchorY": 19.42,
-    "scale": "chair",
+    "scale": "span",
     "chairUnits": 24,
     "shoulderUnits": 17.3,
-    "spanUnits": 24,
-    "spanFeet": 2,
+    "spanUnits": 6.5,
+    "spanFeet": 0.7989,
     "baseRotation": 0
   },
   "generic": {
@@ -346,8 +346,8 @@ export const ICON_META: Record<string, IconMeta> = {
     "scale": "span",
     "chairUnits": 0,
     "shoulderUnits": 0,
-    "spanUnits": 221,
-    "spanFeet": 0.617,
+    "spanUnits": 210,
+    "spanFeet": 0.7989,
     "baseRotation": -90
   },
   "piano": {
@@ -361,8 +361,8 @@ export const ICON_META: Record<string, IconMeta> = {
     "scale": "span",
     "chairUnits": 0,
     "shoulderUnits": 0,
-    "spanUnits": 154,
-    "spanFeet": 0.617,
+    "spanUnits": 160,
+    "spanFeet": 0.7989,
     "baseRotation": 180
   },
   "celeste": {
@@ -388,11 +388,11 @@ export const ICON_META: Record<string, IconMeta> = {
     "vbH": 61.04,
     "anchorX": 53.22,
     "anchorY": 16.82,
-    "scale": "shoulder",
+    "scale": "span",
     "chairUnits": 0,
     "shoulderUnits": 17.3,
-    "spanUnits": 17.3,
-    "spanFeet": 1.439,
+    "spanUnits": 8,
+    "spanFeet": 0.7989,
     "baseRotation": 0
   },
   "music-stand": {

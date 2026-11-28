@@ -285,8 +285,6 @@ export function StageCanvas({
     return () => svg.removeEventListener('wheel', onWheel)
   }, [setView])
 
-  const empty = plot.placements.every((p) => p.instrumentId === 'conductor-unit')
-
   return (
     <svg
       ref={svgRef}
@@ -320,11 +318,6 @@ export function StageCanvas({
           />
         )}
       </g>
-      {empty && (
-        <text x="50%" y="46%" textAnchor="middle" className="empty-hint">
-          Drag a player onto the stage. They turn to face the conductor.
-        </text>
-      )}
     </svg>
   )
 }

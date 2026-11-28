@@ -1,6 +1,6 @@
 # Nashville Music Scoring — Stage Plots
 
-A browser app for laying out orchestra stage plots. The drawing is a top-down plan: each player is a line icon at real size, on a stage grid of 2 ft, with clearance zones you can turn on when you need them.
+A browser app for laying out orchestra stage plots. The drawing is a top-down plan: each player is a line icon, on a 1 ft stage grid, with clearance zones you can turn on when you need them. The stage itself has no titles, labels, or dimension text.
 
 ## Run it
 
@@ -13,17 +13,17 @@ Open http://127.0.0.1:4737
 
 To open the plotter on a Windows PC with no install, use `release/stage-plot.html`. Double-click it. It runs from the file itself. Plots stay in that browser’s local storage. Rebuild it with `npm run build`.
 
-`npm run build` typechecks and writes a static site to `dist/`. There is no server to deploy beyond hosting those files.
+`npm run build` typechecks and writes `release/stage-plot.html`. There is no server to deploy beyond hosting that file.
 
 ## What you can do
 
-- Set the stage in feet or meters. The grid defaults to a line every 2 ft, with dimensions along the edges. Snap follows that grid; 6-inch snap is the finer option. Shapes are a rectangle, a trapezoid front, or a curved apron. Risers are dotted zones.
+- Set the stage in feet or meters. The grid defaults to a line every 1 ft (a saved plot that still has the old 2 ft grid is updated to 1 ft on open). Every 5 ft line is darker, and every 10 ft line is heavier. Snap follows that grid; 6-inch snap is the finer option. Shapes are a rectangle, a trapezoid front, or a curved apron. Risers are dotted zones.
 - Drag players from the palette. They face the conductor, who always sits at the front center. Turn facing off per player by rotating the handle (hold Shift to snap to 15°). Re-aim one player or everyone.
-- Chairs are 2 ft wide and every person is the same size. A harp, piano, or timpani is drawn at instrument size around that person. Spacing (side-by-side, front-to-back, flute footjoint, horn bell, trombone slide) is a separate zone. Players closer than the minimum are outlined amber, then red.
-- Violins, violas, and cellos share two players per stand. An odd player sits alone. Labels read like `1ST VIOLIN × 10 (5 stands)`. Other instruments are one to a stand. Players per stand is editable.
+- Every player is scaled so the head matches the violinist. The violin chair is 2 ft wide. Spacing (side-by-side, front-to-back, flute footjoint, horn bell, trombone slide) is a separate zone. Players closer than the minimum are outlined amber, then red.
+- A music stand is part of each player icon, with the ledge 2 ft past the downstage edge of the drawing. The conductor, harp, and piano do not get that stand. A violin, viola, or cello desk is one item: two chairs with 2 ft of clear space between the chair edges, and one stand centered on the pair. Ungroup splits a desk into two players.
 - Sizes live in **Sizes**. “My defaults” is what the next plot starts from and is saved in this browser. “This plot” overrides one session. **Reset** restores the studio table (the midpoint of each published range).
 - Templates: Standard strings 10-8-6-6-4, Full orchestra, and Chamber orchestra. Save your own, duplicate, delete, and move plots as JSON.
-- Export PNG, PDF, or SVG with the title block (project, studio, date). Undo, redo, duplicate, arrow-key nudge, zoom, and pan are on the toolbar.
+- Export PNG, PDF, or SVG. The file is the drawing only: no title block and no captions. Undo, redo, duplicate, arrow-key nudge, zoom, and pan are on the toolbar.
 
 ## Icons
 

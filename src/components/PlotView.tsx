@@ -1,8 +1,6 @@
-import { TITLE_BLOCK_LINE } from '../brand'
-import { deskParts, isDesk } from '../desks'
+import { deskParts, isDesk, playerStand } from '../desks'
 import { iconBox, iconDataUrl, iconMeta, resolveIconId } from '../icons/library'
 import {
-  axes,
   blockZone,
   rotateHandle,
   rowZone,
@@ -12,8 +10,7 @@ import {
   toLocal,
   type Frame,
 } from '../geometry'
-import { sharedStandPose, standGroups } from '../model'
-import type { Placement, Plot, Warning } from '../types'
+import type { InstrumentSpec, Placement, Plot, Warning } from '../types'
 
 function polyPath(stage: Plot['stage'], frame: Frame): string {
   const pts = stagePolygon(stage).map((p) => toLocal(frame, p.x, p.y))
@@ -58,13 +55,12 @@ function Figure({
 export function PlotContent({
   plot,
   showSpacing,
-  showLabels,
   selected,
   warnings,
 }: {
   plot: Plot
   showSpacing: boolean
-  showLabels: boolean
+  showLabels?: boolean
   selected: string[]
   warnings: Warning[]
 }) {
@@ -73,33 +69,6 @@ export function PlotContent({
   const path = polyPath(plot.stage, frame)
   const warn = new Map(warnings.map((w) => [w.id, w.level]))
   const selectedSet = new Set(selected)
-  const ticks: { x1: number; y1: number; x2: number; y2: number; label?: string }[] = []
-  for (let wx = Math.ceil(frame.minX / grid) * grid; wx <= frame.maxX + 0.01; wx += grid) {
-    const lx = toLocal(frame, wx, frame.minY).x
-    const along = wx - frame.minX
-    const show = onGridMark(along, 10) || Math.abs(along) < 0.01 || Math.abs(wx - frame.maxX) < 0.01
-    if (!show && !onGridMark(along, 5)) continue
-    ticks.push({
-      x1: lx,
-      y1: frame.height + 0.15,
-      x2: lx,
-      y2: frame.height + (show ? 0.55 : 0.35),
-      label: show ? formatLen(wx - frame.minX, plot.stage.units) : undefined,
-    })
-  }
-  for (let wy = Math.ceil(frame.minY / grid) * grid; wy <= frame.maxY + 0.01; wy += grid) {
-    const ly = toLocal(frame, frame.minX, wy).y
-    const along = wy - frame.minY
-    const show = onGridMark(along, 10) || Math.abs(along) < 0.01 || Math.abs(wy - frame.maxY) < 0.01
-    if (!show && !onGridMark(along, 5)) continue
-    ticks.push({
-      x1: -0.15,
-      y1: ly,
-      x2: show ? -0.55 : -0.35,
-      y2: ly,
-      label: show ? formatLen(wy - frame.minY, plot.stage.units) : undefined,
-    })
-  }
 
   return (
     <g className="plot-content">
@@ -149,9 +118,6 @@ export function PlotContent({
               strokeWidth={0.05}
               strokeDasharray="0.22 0.16"
             />
-            <text x={a.x + 0.4} y={a.y + 1.1} fontSize={0.7} fill="#6b6258" fontFamily="Georgia, serif">
-              {riser.name} · {riser.heightIn} in
-            </text>
           </g>
         )
       })}
@@ -200,9 +166,6 @@ export function PlotContent({
             </g>
           )
         })}
-      {soloAndSharedStands(plot).map((stand) => (
-        <Figure key={stand.key} id="music-stand" x={stand.x} y={stand.y} rotation={stand.rotation} frame={frame} />
-      ))}
       {plot.placements.map((p) => (
         <g key={p.id}>
           {p.instrumentId === 'percussion-area' ? (
@@ -212,7 +175,7 @@ export function PlotContent({
           ) : isDesk(p.instrumentId) ? (
             <DeskUnit placement={p} specs={plot.specs} frame={frame} />
           ) : (
-            <Figure id={resolveIconId(p.instrumentId, p.figure)} x={p.x} y={p.y} rotation={p.rotation} frame={frame} />
+            <PlayerFigure placement={p} specs={plot.specs} frame={frame} />
           )}
           {(selectedSet.has(p.id) || warn.has(p.id)) && (
             <SelectionChrome
@@ -225,100 +188,24 @@ export function PlotContent({
           )}
         </g>
       ))}
-      {showLabels &&
-        plot.labels.map((label) => {
-          const loc = toLocal(frame, label.x, label.y)
-          return (
-            <text
-              key={label.id}
-              x={loc.x}
-              y={loc.y}
-              textAnchor={label.align ?? 'middle'}
-              fontFamily="Georgia, serif"
-              fontSize={1.05}
-              fill="#1c1915"
-              style={{ letterSpacing: '0.04em' }}
-            >
-              {label.text}
-            </text>
-          )
-        })}
-      <g stroke="#1c1915" strokeWidth={0.025} fill="#1c1915">
-        {ticks.map((tick, i) => (
-          <g key={i}>
-            <line x1={tick.x1} y1={tick.y1} x2={tick.x2} y2={tick.y2} />
-            {tick.label && tick.y1 > frame.height ? (
-              <text x={tick.x1} y={tick.y2 + 0.85} textAnchor="middle" fontSize={0.55} stroke="none" fontFamily="Georgia, serif">
-                {tick.label}
-              </text>
-            ) : null}
-            {tick.label && tick.x1 < 0 ? (
-              <text
-                x={tick.x2 - 0.25}
-                y={tick.y1 + 0.2}
-                textAnchor="end"
-                fontSize={0.55}
-                stroke="none"
-                fontFamily="Georgia, serif"
-              >
-                {tick.label}
-              </text>
-            ) : null}
-          </g>
-        ))}
-      </g>
-      <text
-        x={frame.width / 2}
-        y={frame.height + 2.15}
-        textAnchor="middle"
-        fontFamily="Georgia, serif"
-        fontSize={0.8}
-        fill="#1c1915"
-      >
-        {formatLen(frame.width, plot.stage.units)} wide
-      </text>
-      <text
-        x={-1.15}
-        y={frame.height / 2}
-        textAnchor="middle"
-        fontFamily="Georgia, serif"
-        fontSize={0.8}
-        fill="#1c1915"
-        transform={`rotate(-90 ${-1.15} ${frame.height / 2})`}
-      >
-        {formatLen(frame.height, plot.stage.units)} deep
-      </text>
-      <text
-        x={frame.width / 2}
-        y={frame.height + 3.15}
-        textAnchor="middle"
-        fontFamily="Georgia, serif"
-        fontSize={0.7}
-        fill="#8d5a32"
-        style={{ letterSpacing: '0.18em' }}
-      >
-        AUDIENCE
-      </text>
-      <TitleStrip plot={plot} frame={frame} />
     </g>
   )
 }
 
-function TitleStrip({ plot, frame }: { plot: Plot; frame: Frame }) {
-  const y = frame.height + 4.1
+function PlayerFigure({
+  placement,
+  specs,
+  frame,
+}: {
+  placement: Placement
+  specs: InstrumentSpec[]
+  frame: Frame
+}) {
+  const stand = playerStand(placement, specs)
   return (
-    <g fontFamily="Georgia, serif" fill="#1c1915">
-      <text x={0} y={y} fontSize={0.85} style={{ letterSpacing: '0.12em' }}>
-        {TITLE_BLOCK_LINE}
-      </text>
-      <text x={0} y={y + 1.05} fontSize={0.62} fill="#4a433c">
-        {plot.title.project || 'Untitled session'}
-        {plot.title.studio ? `  ·  ${plot.title.studio}` : ''}
-        {plot.title.date ? `  ·  ${plot.title.date}` : ''}
-      </text>
-      <text x={frame.width} y={y + 1.05} textAnchor="end" fontSize={0.58} fill="#6b6258">
-        Grid {formatLen(plot.stage.grid, plot.stage.units)}
-      </text>
+    <g>
+      <Figure id={resolveIconId(placement.instrumentId, placement.figure)} x={placement.x} y={placement.y} rotation={placement.rotation} frame={frame} />
+      {stand && <Figure id="music-stand" x={stand.x} y={stand.y} rotation={stand.rotation} frame={frame} />}
     </g>
   )
 }
@@ -372,9 +259,6 @@ function PercussionArea({ placement, frame }: { placement: Placement; frame: Fra
         strokeDasharray="0.25 0.18"
         strokeWidth={0.04}
       />
-      <text y={0.3} textAnchor="middle" fontSize={0.8} fill="#6b6258" fontFamily="Georgia, serif">
-        PERCUSSION
-      </text>
     </g>
   )
 }
@@ -397,6 +281,7 @@ function SelectionChrome({
   const hloc = toLocal(frame, handle.x, handle.y)
   const anchor = toLocal(frame, placement.x, placement.y)
   const parts = deskParts(placement, specs)
+  const baked = playerStand(placement, specs)
   const marks = parts
     ? [
         { id: parts.player, x: parts.left.x, y: parts.left.y },
@@ -412,6 +297,7 @@ function SelectionChrome({
           x: placement.x,
           y: placement.y,
         },
+        ...(baked ? [{ id: 'music-stand', x: baked.x, y: baked.y }] : []),
       ]
   return (
     <g>
@@ -445,47 +331,15 @@ function SelectionChrome({
   )
 }
 
-function soloAndSharedStands(plot: Plot): { key: string; x: number; y: number; rotation: number }[] {
-  const out: { key: string; x: number; y: number; rotation: number }[] = []
-  const groups = standGroups(plot.placements)
-  for (const [id, players] of groups) {
-    if (players.length < 2) continue
-    const distance =
-      players.reduce((s, p) => s + specOf(plot.specs, p.instrumentId).standDistance, 0) / players.length
-    const pose = sharedStandPose(players, distance || 1.7)
-    out.push({ key: `stand-${id}`, ...pose })
-  }
-  for (const p of plot.placements) {
-    const spec = specOf(plot.specs, p.instrumentId)
-    if (p.noStand || !spec.usesStand) continue
-    const group = p.standId ? groups.get(p.standId) : undefined
-    if (group && group.length >= 2) continue
-    const { front } = axes(p.rotation)
-    out.push({
-      key: `solo-${p.id}`,
-      x: p.x + front.x * spec.standDistance,
-      y: p.y + front.y * spec.standDistance,
-      rotation: p.rotation,
-    })
-  }
-  return out
-}
-
 function onGridMark(offsetFt: number, step: number): boolean {
   return Math.abs(offsetFt / step - Math.round(offsetFt / step)) < 0.04
 }
 
-/** 1 ft lines stay light. Every 5 ft is darker, and every 10 ft is the heavy rule. */
+/** 1 ft lines are visible. Every 5 ft is darker, and every 10 ft is the heavy rule. */
 function gridInk(offsetFt: number): { color: string; opacity: number; width: number } {
-  if (onGridMark(offsetFt, 10)) return { color: '#1c1915', opacity: 0.58, width: 0.042 }
-  if (onGridMark(offsetFt, 5)) return { color: '#2a241e', opacity: 0.46, width: 0.028 }
-  return { color: '#3f382f', opacity: 0.34, width: 0.015 }
-}
-
-function formatLen(feet: number, unit: Plot['stage']['units']): string {
-  if (unit === 'm') return `${(feet * 0.3048).toFixed(2)} m`
-  const rounded = Math.round(feet * 100) / 100
-  return Number.isInteger(rounded) ? `${rounded} ft` : `${rounded.toFixed(1)} ft`
+  if (onGridMark(offsetFt, 10)) return { color: '#1c1915', opacity: 0.72, width: 0.05 }
+  if (onGridMark(offsetFt, 5)) return { color: '#241f1a', opacity: 0.58, width: 0.034 }
+  return { color: '#2a241e', opacity: 0.5, width: 0.022 }
 }
 
 export function useFrame(plot: Plot): Frame {
