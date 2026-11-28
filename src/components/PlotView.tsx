@@ -1,3 +1,5 @@
+import { TITLE_BLOCK_LINE } from '../brand'
+import { deskParts, isDesk } from '../desks'
 import { iconBox, iconDataUrl, iconMeta, resolveIconId } from '../icons/library'
 import {
   axes,
@@ -67,14 +69,16 @@ export function PlotContent({
   warnings: Warning[]
 }) {
   const frame = stageFrame(plot.stage)
-  const grid = plot.stage.grid || 2
+  const grid = plot.stage.grid > 0 ? plot.stage.grid : 1
   const path = polyPath(plot.stage, frame)
   const warn = new Map(warnings.map((w) => [w.id, w.level]))
   const selectedSet = new Set(selected)
   const ticks: { x1: number; y1: number; x2: number; y2: number; label?: string }[] = []
   for (let wx = Math.ceil(frame.minX / grid) * grid; wx <= frame.maxX + 0.01; wx += grid) {
     const lx = toLocal(frame, wx, frame.minY).x
-    const show = Math.abs(wx % 10) < 0.01 || Math.abs(wx - frame.minX) < 0.01 || Math.abs(wx - frame.maxX) < 0.01
+    const along = wx - frame.minX
+    const show = onGridMark(along, 10) || Math.abs(along) < 0.01 || Math.abs(wx - frame.maxX) < 0.01
+    if (!show && !onGridMark(along, 5)) continue
     ticks.push({
       x1: lx,
       y1: frame.height + 0.15,
@@ -85,7 +89,9 @@ export function PlotContent({
   }
   for (let wy = Math.ceil(frame.minY / grid) * grid; wy <= frame.maxY + 0.01; wy += grid) {
     const ly = toLocal(frame, frame.minX, wy).y
-    const show = Math.abs(wy % 10) < 0.01 || Math.abs(wy - frame.minY) < 0.01 || Math.abs(wy - frame.maxY) < 0.01
+    const along = wy - frame.minY
+    const show = onGridMark(along, 10) || Math.abs(along) < 0.01 || Math.abs(wy - frame.maxY) < 0.01
+    if (!show && !onGridMark(along, 5)) continue
     ticks.push({
       x1: -0.15,
       y1: ly,
@@ -104,15 +110,17 @@ export function PlotContent({
       </defs>
       <path d={path} fill="#fbfaf6" stroke="#1c1915" strokeWidth={0.06} />
       {plot.stage.showGrid && (
-        <g clipPath="url(#stage-clip)" stroke="#1c1915" strokeOpacity={0.18} strokeWidth={0.025}>
+        <g clipPath="url(#stage-clip)">
           {Array.from({ length: Math.floor(frame.width / grid) + 2 }, (_, i) => {
             const wx = frame.minX + i * grid
             const x = wx - frame.minX
-            return <line key={`vx${i}`} x1={x} y1={0} x2={x} y2={frame.height} />
+            const ink = gridInk(x)
+            return <line key={`vx${i}`} x1={x} y1={0} x2={x} y2={frame.height} stroke={ink.color} strokeOpacity={ink.opacity} strokeWidth={ink.width} />
           })}
           {Array.from({ length: Math.floor(frame.height / grid) + 2 }, (_, i) => {
             const y = i * grid
-            return <line key={`hy${i}`} x1={0} y1={y} x2={frame.width} y2={y} />
+            const ink = gridInk(y)
+            return <line key={`hy${i}`} x1={0} y1={y} x2={frame.width} y2={y} stroke={ink.color} strokeOpacity={ink.opacity} strokeWidth={ink.width} />
           })}
         </g>
       )}
@@ -201,11 +209,19 @@ export function PlotContent({
             <PercussionArea placement={p} frame={frame} />
           ) : p.instrumentId === 'conductor-unit' ? (
             <ConductorUnit x={p.x} y={p.y} rotation={p.rotation} frame={frame} />
+          ) : isDesk(p.instrumentId) ? (
+            <DeskUnit placement={p} specs={plot.specs} frame={frame} />
           ) : (
             <Figure id={resolveIconId(p.instrumentId, p.figure)} x={p.x} y={p.y} rotation={p.rotation} frame={frame} />
           )}
           {(selectedSet.has(p.id) || warn.has(p.id)) && (
-            <SelectionChrome placement={p} frame={frame} level={warn.get(p.id)} selected={selectedSet.has(p.id)} />
+            <SelectionChrome
+              placement={p}
+              specs={plot.specs}
+              frame={frame}
+              level={warn.get(p.id)}
+              selected={selectedSet.has(p.id)}
+            />
           )}
         </g>
       ))}
@@ -293,7 +309,7 @@ function TitleStrip({ plot, frame }: { plot: Plot; frame: Frame }) {
   return (
     <g fontFamily="Georgia, serif" fill="#1c1915">
       <text x={0} y={y} fontSize={0.85} style={{ letterSpacing: '0.12em' }}>
-        NASHVILLE MUSIC SCORING
+        {TITLE_BLOCK_LINE}
       </text>
       <text x={0} y={y + 1.05} fontSize={0.62} fill="#4a433c">
         {plot.title.project || 'Untitled session'}
@@ -303,6 +319,26 @@ function TitleStrip({ plot, frame }: { plot: Plot; frame: Frame }) {
       <text x={frame.width} y={y + 1.05} textAnchor="end" fontSize={0.58} fill="#6b6258">
         Grid {formatLen(plot.stage.grid, plot.stage.units)}
       </text>
+    </g>
+  )
+}
+
+function DeskUnit({
+  placement,
+  specs,
+  frame,
+}: {
+  placement: Placement
+  specs: Plot['specs']
+  frame: Frame
+}) {
+  const parts = deskParts(placement, specs)
+  if (!parts) return null
+  return (
+    <g>
+      <Figure id={parts.player} x={parts.left.x} y={parts.left.y} rotation={parts.rotation} frame={frame} />
+      <Figure id={parts.player} x={parts.right.x} y={parts.right.y} rotation={parts.rotation} frame={frame} />
+      <Figure id="music-stand" x={parts.stand.x} y={parts.stand.y} rotation={parts.rotation} frame={frame} />
     </g>
   )
 }
@@ -345,41 +381,63 @@ function PercussionArea({ placement, frame }: { placement: Placement; frame: Fra
 
 function SelectionChrome({
   placement,
+  specs,
   frame,
   level,
   selected,
 }: {
   placement: Placement
+  specs: Plot['specs']
   frame: Frame
   level?: 'amber' | 'red'
   selected: boolean
 }) {
-  const meta = iconMeta(
-    placement.instrumentId === 'conductor-unit' ? 'conductor' : resolveIconId(placement.instrumentId, placement.figure),
-  )
-  const box = meta ? iconBox(meta) : { w: 2, h: 3, ax: 1, ay: 1 }
-  const loc = toLocal(frame, placement.x, placement.y)
   const color = level === 'red' ? '#b91c1c' : level === 'amber' ? '#c2410c' : '#8d5a32'
-  const handle = rotateHandle(placement)
+  const handle = rotateHandle(placement, specs)
   const hloc = toLocal(frame, handle.x, handle.y)
-  const spin = placement.rotation + (meta?.baseRotation ?? 0)
+  const anchor = toLocal(frame, placement.x, placement.y)
+  const parts = deskParts(placement, specs)
+  const marks = parts
+    ? [
+        { id: parts.player, x: parts.left.x, y: parts.left.y },
+        { id: parts.player, x: parts.right.x, y: parts.right.y },
+        { id: 'music-stand', x: parts.stand.x, y: parts.stand.y },
+      ]
+    : [
+        {
+          id:
+            placement.instrumentId === 'conductor-unit'
+              ? 'conductor'
+              : resolveIconId(placement.instrumentId, placement.figure),
+          x: placement.x,
+          y: placement.y,
+        },
+      ]
   return (
     <g>
-      <g transform={`translate(${loc.x} ${loc.y}) rotate(${spin})`}>
-        <rect
-          x={-box.ax - 0.12}
-          y={-box.ay - 0.12}
-          width={box.w + 0.24}
-          height={box.h + 0.24}
-          fill="none"
-          stroke={color}
-          strokeWidth={selected ? 0.045 : 0.06}
-          strokeDasharray={selected ? '0.18 0.12' : undefined}
-        />
-      </g>
+      {marks.map((mark, index) => {
+        const meta = iconMeta(mark.id)
+        const box = meta ? iconBox(meta) : { w: 2, h: 3, ax: 1, ay: 1 }
+        const loc = toLocal(frame, mark.x, mark.y)
+        const spin = placement.rotation + (meta?.baseRotation ?? 0)
+        return (
+          <g key={index} transform={`translate(${loc.x} ${loc.y}) rotate(${spin})`}>
+            <rect
+              x={-box.ax - 0.12}
+              y={-box.ay - 0.12}
+              width={box.w + 0.24}
+              height={box.h + 0.24}
+              fill="none"
+              stroke={color}
+              strokeWidth={selected ? 0.045 : 0.06}
+              strokeDasharray={selected ? '0.18 0.12' : undefined}
+            />
+          </g>
+        )
+      })}
       {selected && placement.instrumentId !== 'percussion-area' && (
         <g>
-          <line x1={loc.x} y1={loc.y} x2={hloc.x} y2={hloc.y} stroke={color} strokeWidth={0.03} />
+          <line x1={anchor.x} y1={anchor.y} x2={hloc.x} y2={hloc.y} stroke={color} strokeWidth={0.03} />
           <circle cx={hloc.x} cy={hloc.y} r={0.28} fill="#fbfaf6" stroke={color} strokeWidth={0.05} />
         </g>
       )}
@@ -399,7 +457,7 @@ function soloAndSharedStands(plot: Plot): { key: string; x: number; y: number; r
   }
   for (const p of plot.placements) {
     const spec = specOf(plot.specs, p.instrumentId)
-    if (!spec.usesStand) continue
+    if (p.noStand || !spec.usesStand) continue
     const group = p.standId ? groups.get(p.standId) : undefined
     if (group && group.length >= 2) continue
     const { front } = axes(p.rotation)
@@ -411,6 +469,17 @@ function soloAndSharedStands(plot: Plot): { key: string; x: number; y: number; r
     })
   }
   return out
+}
+
+function onGridMark(offsetFt: number, step: number): boolean {
+  return Math.abs(offsetFt / step - Math.round(offsetFt / step)) < 0.04
+}
+
+/** 1 ft lines stay light. Every 5 ft is darker, and every 10 ft is the heavy rule. */
+function gridInk(offsetFt: number): { color: string; opacity: number; width: number } {
+  if (onGridMark(offsetFt, 10)) return { color: '#1c1915', opacity: 0.58, width: 0.042 }
+  if (onGridMark(offsetFt, 5)) return { color: '#2a241e', opacity: 0.46, width: 0.028 }
+  return { color: '#3f382f', opacity: 0.34, width: 0.015 }
 }
 
 function formatLen(feet: number, unit: Plot['stage']['units']): string {

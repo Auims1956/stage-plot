@@ -1,5 +1,6 @@
 import { cloneSpecs, FACTORY_SPECS } from './factory'
 import { iconCorners } from './geometry'
+import { deskPlayer } from './desks'
 import { iconBox, iconMeta } from './icons/library'
 import { applyFacing, conductorPlacement, labelFootprint, syncLabels } from './model'
 import type { InstrumentSpec, Placement, Plot, Stage } from './types'
@@ -86,7 +87,7 @@ function boundsOf(plot: Plot): { minX: number; maxX: number; minY: number; maxY:
     maxY = Math.max(maxY, y)
   }
   for (const p of plot.placements) {
-    for (const c of iconCorners(p)) take(c.x, c.y)
+    for (const c of iconCorners(p, plot.specs)) take(c.x, c.y)
   }
   for (const label of plot.labels) {
     const box = labelFootprint(label.text, label.x, label.y, label.align)
@@ -112,7 +113,7 @@ function fitStage(plot: Plot): Plot {
     shape: 'rectangle',
     frontWidth: width,
     curve: 0,
-    grid: 2,
+    grid: 1,
     showGrid: true,
     risers: [],
   }
@@ -135,7 +136,7 @@ function fitStage(plot: Plot): Plot {
       let x2 = width - 3
       for (const p of moved.placements) {
         if (!p.section || FRONT.has(p.section) || BACK.has(p.section)) continue
-        const box = iconCorners(p).reduce(
+        const box = iconCorners(p, moved.specs).reduce(
           (acc, c) => ({
             minX: Math.min(acc.minX, c.x),
             maxX: Math.max(acc.maxX, c.x),
@@ -178,6 +179,15 @@ function drawingBox(id: string): { w: number; front: number; back: number } {
 
 /** Chord that keeps the drawings from stacking. Stand partners sit a little closer than neighboring pairs. */
 function playerGaps(id: string, count: number, perStand: number): number[] {
+  const player = deskPlayer(id)
+  if (player) {
+    const spec = FACTORY_SPECS.find((s) => s.id === player)
+    const side = spec?.width.value ?? 3
+    const minimum = spec?.width.min ?? side
+    const drawn = drawingBox(player).w + 0.7
+    const gap = Math.max(side + drawn, side + minimum + 0.2)
+    return Array.from({ length: Math.max(0, count - 1) }, () => gap)
+  }
   const spec = FACTORY_SPECS.find((s) => s.id === id)
   const studio = (spec?.width.value ?? 3) + (spec?.extraRight ?? 0)
   const tight = Math.max(drawingBox(id).w + 0.55, studio)
@@ -192,7 +202,7 @@ function playerGaps(id: string, count: number, perStand: number): number[] {
 
 /** Room for the front row's chair-back plus the back row's stand, which sits 2 ft in front of that row. */
 function rowStep(id: string): number {
-  return drawingBox(id).back + 3.75
+  return drawingBox(deskPlayer(id) ?? id).back + 3.75
 }
 
 function plotFrom(name: string, rows: Row[], specs: InstrumentSpec[]): Plot {
@@ -211,7 +221,7 @@ function plotFrom(name: string, rows: Row[], specs: InstrumentSpec[]): Plot {
     shape: 'rectangle',
     frontWidth: 40,
     curve: 0,
-    grid: 2,
+    grid: 1,
     showGrid: true,
     risers: [],
   }
@@ -254,16 +264,16 @@ export const BUILTIN_TEMPLATES: BuiltInTemplate[] = [
       plotFrom(
         'Standard strings 10-8-6-6-4',
         [
-          { instrumentId: 'violin', section: '1st Violin', count: 6, perStand: 2, radius: 18, centerDeg: -42 },
-          { instrumentId: 'violin', section: '1st Violin', count: 4, perStand: 2, radius: 18 + violinRow, centerDeg: -42 },
-          { instrumentId: 'cello', section: 'Cello', count: 4, perStand: 2, radius: 18, centerDeg: 36 },
-          { instrumentId: 'cello', section: 'Cello', count: 2, perStand: 2, radius: 18 + celloRow, centerDeg: 36 },
+          { instrumentId: 'violin-desk', section: '1st Violin', count: 3, perStand: 1, radius: 18, centerDeg: -42 },
+          { instrumentId: 'violin-desk', section: '1st Violin', count: 2, perStand: 1, radius: 18 + violinRow, centerDeg: -42 },
+          { instrumentId: 'cello-desk', section: 'Cello', count: 2, perStand: 1, radius: 18, centerDeg: 36 },
+          { instrumentId: 'cello-desk', section: 'Cello', count: 1, perStand: 1, radius: 18 + celloRow, centerDeg: 36 },
           { instrumentId: 'string-bass', section: 'Bass', count: 2, perStand: 1, radius: 24, centerDeg: 58 },
           { instrumentId: 'string-bass', section: 'Bass', count: 2, perStand: 1, radius: 24 + bassRow, centerDeg: 58 },
-          { instrumentId: 'violin', section: '2nd Violin', count: 4, perStand: 2, radius: 32, centerDeg: -34 },
-          { instrumentId: 'violin', section: '2nd Violin', count: 4, perStand: 2, radius: 32 + violinRow, centerDeg: -34 },
-          { instrumentId: 'viola', section: 'Viola', count: 4, perStand: 2, radius: 32, centerDeg: 6 },
-          { instrumentId: 'viola', section: 'Viola', count: 2, perStand: 2, radius: 32 + violinRow, centerDeg: 6 },
+          { instrumentId: 'violin-desk', section: '2nd Violin', count: 2, perStand: 1, radius: 32, centerDeg: -34 },
+          { instrumentId: 'violin-desk', section: '2nd Violin', count: 2, perStand: 1, radius: 32 + violinRow, centerDeg: -34 },
+          { instrumentId: 'viola-desk', section: 'Viola', count: 2, perStand: 1, radius: 32, centerDeg: 6 },
+          { instrumentId: 'viola-desk', section: 'Viola', count: 1, perStand: 1, radius: 32 + violinRow, centerDeg: 6 },
         ],
         specs,
       ),
@@ -271,21 +281,21 @@ export const BUILTIN_TEMPLATES: BuiltInTemplate[] = [
   {
     id: 'full-orchestra',
     name: 'Full orchestra',
-    blurb: 'Strings, woodwinds, horns, brass, harp, piano, celeste, and timpani on concentric arcs.',
+    blurb: 'Strings, woodwinds, horns, brass, harp, piano, and timpani on concentric arcs.',
     build: (specs) =>
       plotFrom(
         'Full orchestra',
         [
-          { instrumentId: 'violin', section: '1st Violin', count: 6, perStand: 2, radius: 18, centerDeg: -42 },
-          { instrumentId: 'violin', section: '1st Violin', count: 4, perStand: 2, radius: 18 + violinRow, centerDeg: -42 },
-          { instrumentId: 'cello', section: 'Cello', count: 4, perStand: 2, radius: 18, centerDeg: 36 },
-          { instrumentId: 'cello', section: 'Cello', count: 2, perStand: 2, radius: 18 + celloRow, centerDeg: 36 },
+          { instrumentId: 'violin-desk', section: '1st Violin', count: 3, perStand: 1, radius: 18, centerDeg: -42 },
+          { instrumentId: 'violin-desk', section: '1st Violin', count: 2, perStand: 1, radius: 18 + violinRow, centerDeg: -42 },
+          { instrumentId: 'cello-desk', section: 'Cello', count: 2, perStand: 1, radius: 18, centerDeg: 36 },
+          { instrumentId: 'cello-desk', section: 'Cello', count: 1, perStand: 1, radius: 18 + celloRow, centerDeg: 36 },
           { instrumentId: 'string-bass', section: 'Bass', count: 2, perStand: 1, radius: 24, centerDeg: 58 },
           { instrumentId: 'string-bass', section: 'Bass', count: 2, perStand: 1, radius: 24 + bassRow, centerDeg: 58 },
-          { instrumentId: 'violin', section: '2nd Violin', count: 4, perStand: 2, radius: 32, centerDeg: -34 },
-          { instrumentId: 'violin', section: '2nd Violin', count: 4, perStand: 2, radius: 32 + violinRow, centerDeg: -34 },
-          { instrumentId: 'viola', section: 'Viola', count: 4, perStand: 2, radius: 32, centerDeg: 4 },
-          { instrumentId: 'viola', section: 'Viola', count: 2, perStand: 2, radius: 32 + violinRow, centerDeg: 4 },
+          { instrumentId: 'violin-desk', section: '2nd Violin', count: 2, perStand: 1, radius: 32, centerDeg: -34 },
+          { instrumentId: 'violin-desk', section: '2nd Violin', count: 2, perStand: 1, radius: 32 + violinRow, centerDeg: -34 },
+          { instrumentId: 'viola-desk', section: 'Viola', count: 2, perStand: 1, radius: 32, centerDeg: 4 },
+          { instrumentId: 'viola-desk', section: 'Viola', count: 1, perStand: 1, radius: 32 + violinRow, centerDeg: 4 },
           { instrumentId: 'harp', section: 'Harp', count: 1, perStand: 1, radius: 46, centerDeg: 6 },
           { instrumentId: 'flute', section: 'Flute', count: 3, perStand: 1, radius: 46, centerDeg: -28 },
           { instrumentId: 'oboe', section: 'Oboe', count: 2, perStand: 1, radius: 46, centerDeg: -8 },
@@ -296,7 +306,6 @@ export const BUILTIN_TEMPLATES: BuiltInTemplate[] = [
           { instrumentId: 'trombone', section: 'Trombone', count: 3, perStand: 1, radius: 51, centerDeg: 30 },
           { instrumentId: 'tuba', section: 'Tuba', count: 1, perStand: 1, radius: 56, centerDeg: 44 },
           { instrumentId: 'piano', section: 'Piano', count: 1, perStand: 1, radius: 42, centerDeg: 70 },
-          { instrumentId: 'celeste', section: 'Celeste', count: 1, perStand: 1, radius: 54, centerDeg: 58 },
           { instrumentId: 'timpani', section: 'Timpani', count: 1, perStand: 1, radius: 60, centerDeg: 18 },
         ],
         specs,
@@ -310,13 +319,13 @@ export const BUILTIN_TEMPLATES: BuiltInTemplate[] = [
       plotFrom(
         'Chamber orchestra',
         [
-          { instrumentId: 'violin', section: '1st Violin', count: 4, perStand: 2, radius: 16, centerDeg: -40 },
-          { instrumentId: 'violin', section: '1st Violin', count: 4, perStand: 2, radius: 16 + violinRow, centerDeg: -40 },
-          { instrumentId: 'cello', section: 'Cello', count: 4, perStand: 2, radius: 16, centerDeg: 34 },
+          { instrumentId: 'violin-desk', section: '1st Violin', count: 2, perStand: 1, radius: 16, centerDeg: -40 },
+          { instrumentId: 'violin-desk', section: '1st Violin', count: 2, perStand: 1, radius: 16 + violinRow, centerDeg: -40 },
+          { instrumentId: 'cello-desk', section: 'Cello', count: 2, perStand: 1, radius: 16, centerDeg: 34 },
           { instrumentId: 'string-bass', section: 'Bass', count: 2, perStand: 1, radius: 22, centerDeg: 58 },
-          { instrumentId: 'violin', section: '2nd Violin', count: 4, perStand: 2, radius: 30, centerDeg: -34 },
-          { instrumentId: 'violin', section: '2nd Violin', count: 2, perStand: 2, radius: 30 + violinRow, centerDeg: -34 },
-          { instrumentId: 'viola', section: 'Viola', count: 4, perStand: 2, radius: 30, centerDeg: 8 },
+          { instrumentId: 'violin-desk', section: '2nd Violin', count: 2, perStand: 1, radius: 30, centerDeg: -34 },
+          { instrumentId: 'violin-desk', section: '2nd Violin', count: 1, perStand: 1, radius: 30 + violinRow, centerDeg: -34 },
+          { instrumentId: 'viola-desk', section: 'Viola', count: 2, perStand: 1, radius: 30, centerDeg: 8 },
           { instrumentId: 'flute', section: 'Flute', count: 2, perStand: 1, radius: 42, centerDeg: -26 },
           { instrumentId: 'oboe', section: 'Oboe', count: 2, perStand: 1, radius: 42, centerDeg: -6 },
           { instrumentId: 'clarinet', section: 'Clarinet', count: 2, perStand: 1, radius: 48, centerDeg: -24 },

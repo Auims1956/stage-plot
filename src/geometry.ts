@@ -1,3 +1,4 @@
+import { deskMembers, deskParts, isDesk } from './desks'
 import type { InstrumentSpec, Placement, Stage, Warning } from './types'
 import { iconBox, iconMeta, resolveIconId } from './icons/library'
 
@@ -176,7 +177,32 @@ function drawnMeta(p: Placement) {
 }
 
 /** World corners of the drawn icon, including the conductor unit. */
-export function iconCorners(p: Placement): Pt[] {
+export function iconCorners(p: Placement, specs?: InstrumentSpec[]): Pt[] {
+  if (isDesk(p.instrumentId)) {
+    const parts = deskParts(p, specs)
+    if (!parts) return placedCorners(p, { x: -1, y: -1, w: 2, h: 2 }, p.rotation)
+    const pts = [
+      ...iconCorners({ ...p, instrumentId: parts.player, x: parts.left.x, y: parts.left.y }),
+      ...iconCorners({ ...p, instrumentId: parts.player, x: parts.right.x, y: parts.right.y }),
+      ...iconCorners({ ...p, instrumentId: 'music-stand', x: parts.stand.x, y: parts.stand.y }),
+    ]
+    let minX = Infinity
+    let maxX = -Infinity
+    let minY = Infinity
+    let maxY = -Infinity
+    for (const q of pts) {
+      minX = Math.min(minX, q.x)
+      maxX = Math.max(maxX, q.x)
+      minY = Math.min(minY, q.y)
+      maxY = Math.max(maxY, q.y)
+    }
+    return [
+      { x: minX, y: minY },
+      { x: maxX, y: minY },
+      { x: maxX, y: maxY },
+      { x: minX, y: maxY },
+    ]
+  }
   if (p.instrumentId === 'percussion-area') {
     const w = p.w ?? 18
     const d = p.d ?? 12.5
@@ -206,7 +232,9 @@ export function warningsFor(placements: Placement[], specs: InstrumentSpec[]): W
     const prev = map.get(id)
     if (!prev || (prev.level === 'amber' && level === 'red')) map.set(id, { level, reason })
   }
-  const players = placements.filter((p) => !skipSpacing(p.instrumentId))
+  const players = placements.flatMap((p) =>
+    isDesk(p.instrumentId) ? deskMembers(p, specs) : skipSpacing(p.instrumentId) ? [] : [p],
+  )
   for (let i = 0; i < players.length; i++) {
     const a = players[i]
     const sa = specOf(specs, a.instrumentId)
@@ -216,6 +244,7 @@ export function warningsFor(placements: Placement[], specs: InstrumentSpec[]): W
       if (i === j) continue
       const b = players[j]
       const sb = specOf(specs, b.instrumentId)
+      if (a.id === b.id) continue
       if (a.standId && a.standId === b.standId) continue
       const dx = b.x - a.x
       const dy = b.y - a.y
@@ -264,6 +293,7 @@ export function warningsFor(placements: Placement[], specs: InstrumentSpec[]): W
   const figures = players.map((p) => ({ p, corners: iconCorners(p) }))
   for (let i = 0; i < figures.length; i++) {
     for (let j = i + 1; j < figures.length; j++) {
+      if (figures[i].p.id === figures[j].p.id) continue
       if (!drawingsOverlap(figures[i].corners, figures[j].corners)) continue
       bump(figures[i].p.id, 'red', 'Drawings overlap')
       bump(figures[j].p.id, 'red', 'Drawings overlap')
@@ -313,7 +343,7 @@ function standFootprints(
   const out: { corners: Pt[]; owners: Set<string> }[] = []
   const groups = new Map<string, Placement[]>()
   for (const p of placements) {
-    if (!p.standId) continue
+    if (p.noStand || !p.standId) continue
     const spec = specOf(specs, p.instrumentId)
     if (!spec.usesStand) continue
     const list = groups.get(p.standId) ?? []
@@ -341,11 +371,16 @@ function standFootprints(
   }
   for (const p of placements) {
     const spec = specOf(specs, p.instrumentId)
-    if (!spec.usesStand || spec.standDistance <= 0) continue
+    if (p.noStand || !spec.usesStand || spec.standDistance <= 0) continue
     const group = p.standId ? groups.get(p.standId) : undefined
     if (group && group.length >= 2) continue
     const { front } = axes(p.rotation)
     push(p.x + front.x * spec.standDistance, p.y + front.y * spec.standDistance, p.rotation, new Set([p.id]))
+  }
+  for (const p of placements) {
+    const parts = deskParts(p, specs)
+    if (!parts) continue
+    push(parts.stand.x, parts.stand.y, parts.rotation, new Set([p.id]))
   }
   return out
 }
@@ -407,7 +442,14 @@ function edgeNormals(poly: Pt[]): Pt[] {
   return out
 }
 
-export function rotateHandle(p: Placement): Pt {
+export function rotateHandle(p: Placement, specs?: InstrumentSpec[]): Pt {
+  const parts = deskParts(p, specs)
+  if (parts) {
+    const stand = iconMeta('music-stand')
+    const ahead = parts.distance + (stand ? iconBox(stand).ay : 0.8) + 0.55
+    const { front } = axes(p.rotation)
+    return { x: p.x + front.x * ahead, y: p.y + front.y * ahead }
+  }
   const meta = drawnMeta(p)
   const box = meta ? iconBox(meta) : null
   const reach = box ? box.h - box.ay + 0.7 : 1.6
@@ -418,26 +460,48 @@ export function rotateHandle(p: Placement): Pt {
   return { x: p.x + screenX, y: p.y - screenY }
 }
 
+function pointInDrawn(
+  px: number,
+  py: number,
+  origin: { x: number; y: number },
+  spinDeg: number,
+  box: { ax: number; ay: number; w: number; h: number },
+): boolean {
+  const t = (spinDeg * Math.PI) / 180
+  const dx = px - origin.x
+  const dy = py - origin.y
+  const screenX = dx
+  const screenY = -dy
+  const lx = screenX * Math.cos(t) + screenY * Math.sin(t)
+  const ly = -screenX * Math.sin(t) + screenY * Math.cos(t)
+  return lx >= -box.ax && lx <= box.w - box.ax && ly >= -box.ay && ly <= box.h - box.ay
+}
+
 export function pointInRotatedIcon(
   px: number,
   py: number,
   placement: Placement,
+  specs?: InstrumentSpec[],
 ): boolean {
+  const parts = deskParts(placement, specs)
+  if (parts) {
+    const player = iconMeta(parts.player)
+    const stand = iconMeta('music-stand')
+    if (player) {
+      const box = iconBox(player)
+      const spin = placement.rotation + player.baseRotation
+      if (pointInDrawn(px, py, parts.left, spin, box) || pointInDrawn(px, py, parts.right, spin, box)) return true
+    }
+    if (stand && pointInDrawn(px, py, parts.stand, placement.rotation + stand.baseRotation, iconBox(stand))) return true
+    return false
+  }
   const meta = drawnMeta(placement)
   if (!meta) {
     const dx = px - placement.x
     const dy = py - placement.y
     return Math.hypot(dx, dy) < 1.2
   }
-  const box = iconBox(meta)
-  const t = ((placement.rotation + meta.baseRotation) * Math.PI) / 180
-  const dx = px - placement.x
-  const dy = py - placement.y
-  const screenX = dx
-  const screenY = -dy
-  const lx = screenX * Math.cos(t) + screenY * Math.sin(t)
-  const ly = -screenX * Math.sin(t) + screenY * Math.cos(t)
-  return lx >= -box.ax && lx <= box.w - box.ax && ly >= -box.ay && ly <= box.h - box.ay
+  return pointInDrawn(px, py, placement, placement.rotation + meta.baseRotation, iconBox(meta))
 }
 
 export function resolveSpacing(

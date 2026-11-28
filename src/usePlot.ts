@@ -3,11 +3,10 @@ import { cloneSpecs } from './factory'
 import { warningsFor } from './geometry'
 import {
   createPlot,
-  ensureConductor,
   normalizeSpec,
   syncLabels,
 } from './model'
-import { loadPersisted, savePersisted, type Persisted } from './storage'
+import { loadPersisted, preparePlot, prepareSpecs, savePersisted, type Persisted } from './storage'
 import { BUILTIN_TEMPLATES } from './templates'
 import type { InstrumentSpec, Plot, UserTemplate } from './types'
 import { uid } from './types'
@@ -121,7 +120,7 @@ export function usePlotStore() {
     copy.id = uid()
     copy.name = user.name
     copy.updatedAt = new Date().toISOString()
-    remember(ensureConductor(syncLabels(copy)))
+    remember(preparePlot(copy))
   }, [defaults, remember, templates])
 
   const duplicatePlot = useCallback(() => {
@@ -162,7 +161,7 @@ export function usePlotStore() {
   }, [replacePresent])
 
   const setGlobalDefaults = useCallback((specs: InstrumentSpec[]) => {
-    setDefaults(specs.map(normalizeSpec))
+    setDefaults(prepareSpecs(specs.map(normalizeSpec)))
   }, [])
 
   const applyDefaultsToPlot = useCallback(() => {

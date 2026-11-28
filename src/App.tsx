@@ -15,14 +15,17 @@ import {
   patchPlacement,
   reaim,
   setRotation,
+  ungroupDesk,
   unpair,
   withStage,
 } from './model'
-import { bundleOf, parseBundle } from './storage'
+import { isDesk } from './desks'
+import { bundleOf, parseBundle, preparePlot, prepareSpecs } from './storage'
 import type { Plot } from './types'
 import { uid } from './types'
 import { usePlotStore } from './usePlot'
 import { StageCanvas, type View } from './components/StageCanvas'
+import { clampZoom, zoomAt } from './zoom'
 import {
   AddDialog,
   HelpDialog,
@@ -55,10 +58,16 @@ export default function App() {
 
   function fit() {
     const box = wrapRef.current?.getBoundingClientRect()
-    if (!box) return
+    if (!box || box.width < 40 || box.height < 40) return
     const frame = stageFrame(plot.stage)
-    const px = Math.min((box.width - 120) / (frame.width + 8), (box.height - 80) / (frame.height + 8))
-    setView({ px: Math.max(8, Math.min(48, px)), panX: 70, panY: 24 })
+    const drawW = frame.width + 2
+    const drawH = frame.height + 8
+    const px = clampZoom(Math.min((box.width - 28) / drawW, (box.height - 28) / drawH))
+    setView({
+      px,
+      panX: (box.width - frame.width * px) / 2,
+      panY: (box.height - (frame.height + 6) * px) / 2,
+    })
   }
 
   useEffect(() => {
@@ -75,7 +84,7 @@ export default function App() {
         event.preventDefault()
         setSpaceDown(true)
       }
-      const step = event.shiftKey || store.snap === 'fine' ? 0.5 : store.snap === 'foot' ? 1 : store.snap === 'grid' ? plot.stage.grid || 2 : 0.5
+      const step = event.shiftKey || store.snap === 'fine' ? 0.5 : store.snap === 'foot' ? 1 : store.snap === 'grid' ? plot.stage.grid || 1 : 0.5
       const nudge = (dx: number, dy: number) => {
         if (!selected.length) return
         event.preventDefault()
@@ -214,14 +223,14 @@ export default function App() {
     file.text().then((text) => {
       try {
         const bundle = parseBundle(text)
-        if (bundle.defaults?.length) store.setGlobalDefaults(bundle.defaults)
+        if (bundle.defaults?.length) store.setGlobalDefaults(prepareSpecs(bundle.defaults))
         for (const incoming of bundle.plots ?? []) {
-          const copy = structuredClone(incoming)
+          const copy = preparePlot(structuredClone(incoming))
           copy.id = uid()
           store.addPlot(copy)
         }
         for (const template of bundle.templates ?? []) {
-          store.addTemplate({ ...template, id: uid() })
+          store.addTemplate({ ...template, id: uid(), plot: preparePlot(template.plot) })
         }
         note('Imported')
         setDialog(null)
@@ -231,7 +240,10 @@ export default function App() {
     })
   }
 
-  const players = plot.placements.length - (conductorOf(plot.placements) ? 1 : 0)
+  const players = plot.placements.reduce((count, placement) => {
+    if (placement.instrumentId === 'conductor-unit') return count
+    return count + (isDesk(placement.instrumentId) ? 2 : 1)
+  }, 0)
   const tight = store.warnings.length
 
   return (
@@ -252,7 +264,14 @@ export default function App() {
         respect={store.respectSpacing}
         onRespect={() => store.setRespectSpacing(!store.respectSpacing)}
         zoom={view.px}
-        onZoom={(px) => setView({ ...view, px: Math.max(6, Math.min(90, px)) })}
+        onZoom={(px) => {
+          const box = wrapRef.current?.getBoundingClientRect()
+          if (!box) {
+            setView({ ...view, px: clampZoom(px) })
+            return
+          }
+          setView(zoomAt(view, px, box.width / 2, box.height / 2))
+        }}
         onFit={fit}
         onExport={onExport}
         onDialog={setDialog}
@@ -316,6 +335,13 @@ export default function App() {
             onReaim={(ids) => change(reaim(plot, ids))}
             onPair={() => change(pairIntoStands(plot, selected))}
             onUnpair={() => change(unpair(plot, selected))}
+            onUngroup={() => {
+              const desk = selected.find((id) => plot.placements.some((p) => p.id === id))
+              if (!desk) return
+              const result = ungroupDesk(plot, desk)
+              change(result.plot)
+              setSelected(result.ids)
+            }}
             onArc={(radius, start, end) => change(arrangeArc(plot, selected, radius, start, end))}
             onStage={(patch) => change(withStage(plot, { ...plot.stage, ...patch }))}
             onTitle={(patch) => change({ ...plot, title: { ...plot.title, ...patch } })}
@@ -423,6 +449,7 @@ export default function App() {
             download(`${plot.name || 'stage-plots'}.json`, new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' }))
           }}
           onImport={onImport}
+          onSavePlot={() => note('Plot saved in this browser')}
           onClose={() => setDialog(null)}
         />
       )}

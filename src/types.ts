@@ -42,6 +42,8 @@ export interface Placement {
   faceConductor: boolean
   section: string
   standId: string | null
+  /** Ungrouped desk players keep their own stand item and do not grow another. */
+  noStand?: boolean
   /** Alternate drawing. Female violin art can be used for violin or viola. */
   figure?: 'female'
   /** Optional size for the percussion area zone. */

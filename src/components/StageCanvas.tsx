@@ -9,6 +9,7 @@ import {
 } from '../geometry'
 import { finishGesture, movePlacements, partnerIds, setRotation } from '../model'
 import type { Plot, SnapMode, Warning } from '../types'
+import { wheelZoomFactor, zoomAt } from '../zoom'
 import { PlotContent } from './PlotView'
 
 export interface View {
@@ -97,20 +98,26 @@ export function StageCanvas({
   spaceDown: boolean
 }) {
   const drag = useRef<Drag | null>(null)
+  const viewRef = useRef(view)
+  viewRef.current = view
   const [marquee, setMarquee] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
+  const [grabbing, setGrabbing] = useState(false)
   const frame = stageFrame(plot.stage)
-  const step = snapMode === 'grid' ? plot.stage.grid || 2 : snapMode === 'foot' ? 1 : snapMode === 'fine' ? 0.5 : 0
+  const step = snapMode === 'grid' ? plot.stage.grid || 1 : snapMode === 'foot' ? 1 : snapMode === 'fine' ? 0.5 : 0
 
   function worldFromEvent(event: { clientX: number; clientY: number }) {
     const rect = svgRef.current!.getBoundingClientRect()
-    const lx = (event.clientX - rect.left - view.panX) / view.px
-    const ly = (event.clientY - rect.top - view.panY) / view.px
+    const current = viewRef.current
+    const lx = (event.clientX - rect.left - current.panX) / current.px
+    const ly = (event.clientY - rect.top - current.panY) / current.px
     return { ...toWorld(frame, lx, ly), lx, ly }
   }
 
   function onPointerDown(event: React.PointerEvent<SVGSVGElement>) {
-    if (event.button === 1 || spaceDown) {
-      drag.current = { kind: 'pan', x: event.clientX, y: event.clientY, panX: view.panX, panY: view.panY }
+    if (event.button === 1 || (spaceDown && event.button === 0)) {
+      event.preventDefault()
+      drag.current = { kind: 'pan', x: event.clientX, y: event.clientY, panX: viewRef.current.panX, panY: viewRef.current.panY }
+      setGrabbing(true)
       event.currentTarget.setPointerCapture(event.pointerId)
       return
     }
@@ -119,7 +126,7 @@ export function StageCanvas({
     if (selected.length === 1) {
       const only = plot.placements.find((p) => p.id === selected[0])
       if (only) {
-        const handle = rotateHandle(only)
+        const handle = rotateHandle(only, plot.specs)
         if (Math.hypot(handle.x - world.x, handle.y - world.y) < 0.7) {
           onBegin()
           drag.current = { kind: 'rotate', id: only.id, origin: plot }
@@ -128,7 +135,7 @@ export function StageCanvas({
         }
       }
     }
-    const hit = [...plot.placements].reverse().find((p) => pointInRotatedIcon(world.x, world.y, p))
+    const hit = [...plot.placements].reverse().find((p) => pointInRotatedIcon(world.x, world.y, p, plot.specs))
     if (hit) {
       const ids = additive
         ? selected.includes(hit.id)
@@ -179,11 +186,13 @@ export function StageCanvas({
     const current = drag.current
     if (!current) return
     if (current.kind === 'pan') {
-      setView({
-        ...view,
+      const next = {
+        ...viewRef.current,
         panX: current.panX + event.clientX - current.x,
         panY: current.panY + event.clientY - current.y,
-      })
+      }
+      viewRef.current = next
+      setView(next)
       return
     }
     const world = worldFromEvent(event)
@@ -236,6 +245,7 @@ export function StageCanvas({
   function onPointerUp(event: React.PointerEvent<SVGSVGElement>) {
     const current = drag.current
     drag.current = null
+    setGrabbing(false)
     setMarquee(null)
     if (!current) return
     if (current.kind === 'marquee') {
@@ -262,30 +272,33 @@ export function StageCanvas({
     if (!svg) return
     const onWheel = (event: WheelEvent) => {
       event.preventDefault()
-      if (event.ctrlKey || event.metaKey) {
-        const rect = svg.getBoundingClientRect()
-        const mx = event.clientX - rect.left
-        const my = event.clientY - rect.top
-        const next = Math.min(90, Math.max(6, view.px * (event.deltaY < 0 ? 1.08 : 0.92)))
-        const scale = next / view.px
-        setView({ px: next, panX: mx - (mx - view.panX) * scale, panY: my - (my - view.panY) * scale })
-      } else {
-        setView({ ...view, panX: view.panX - event.deltaX, panY: view.panY - event.deltaY })
-      }
+      if (event.deltaY === 0) return
+      const rect = svg.getBoundingClientRect()
+      const mx = event.clientX - rect.left
+      const my = event.clientY - rect.top
+      const current = viewRef.current
+      const next = zoomAt(current, current.px * wheelZoomFactor(event), mx, my)
+      viewRef.current = next
+      setView(next)
     }
     svg.addEventListener('wheel', onWheel, { passive: false })
     return () => svg.removeEventListener('wheel', onWheel)
-  }, [setView, view])
+  }, [setView])
 
   const empty = plot.placements.every((p) => p.instrumentId === 'conductor-unit')
 
   return (
     <svg
       ref={svgRef}
-      className="stage-svg"
+      className={`stage-svg${spaceDown ? ' pan-ready' : ''}${grabbing ? ' panning' : ''}`}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+      onMouseDown={(event) => {
+        if (event.button === 1) event.preventDefault()
+      }}
+      onAuxClick={(event) => event.preventDefault()}
     >
       <g transform={`translate(${view.panX} ${view.panY}) scale(${view.px})`}>
         <PlotContent

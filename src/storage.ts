@@ -1,8 +1,20 @@
+import { RETIRED_INSTRUMENTS } from './desks'
 import { cloneSpecs, FACTORY_SPECS } from './factory'
-import { createPlot, ensureConductor, normalizeSpec } from './model'
+import { createPlot, ensureConductor, normalizeSpec, syncLabels } from './model'
 import type { InstrumentSpec, Plot, UserTemplate } from './types'
 
-const KEY = 'nms-stage-plots-v1'
+const STORAGE_KEY = 'nms-stage-plots-v1'
+
+/**
+ * Persistence boundary. The app talks only to this interface.
+ * LocalStorageStagePlotRepository is the current implementation.
+ * A paid host would add an API repository with the same load/save shape,
+ * after these methods are allowed to return Promises. usePlot is the only caller.
+ */
+export interface StagePlotRepository {
+  load(): Persisted
+  save(data: Persisted): void
+}
 
 export interface Persisted {
   defaults: InstrumentSpec[]
@@ -11,23 +23,45 @@ export interface Persisted {
   activePlotId: string
 }
 
-export function loadPersisted(): Persisted {
-  try {
-    const raw = localStorage.getItem(KEY)
-    if (!raw) return fresh()
-    const data = JSON.parse(raw) as Partial<Persisted>
-    const defaults = mergeSpecs(data.defaults)
-    const plots = (data.plots ?? []).map(normalizePlot).filter((p) => p.placements.length > 0)
-    if (!plots.length) return fresh()
-    const active = plots.some((p) => p.id === data.activePlotId) ? data.activePlotId! : plots[0].id
-    return { defaults, plots, templates: data.templates ?? [], activePlotId: active }
-  } catch {
-    return fresh()
+export class LocalStorageStagePlotRepository implements StagePlotRepository {
+  private readonly key: string
+
+  constructor(key = STORAGE_KEY) {
+    this.key = key
+  }
+
+  load(): Persisted {
+    try {
+      const raw = localStorage.getItem(this.key)
+      if (!raw) return fresh()
+      const data = JSON.parse(raw) as Partial<Persisted>
+      const defaults = mergeSpecs(data.defaults)
+      const plots = (data.plots ?? []).map(preparePlot).filter((p) => p.placements.length > 0)
+      if (!plots.length) return fresh()
+      const active = plots.some((p) => p.id === data.activePlotId) ? data.activePlotId! : plots[0].id
+      const templates = (data.templates ?? []).map((template) => ({
+        ...template,
+        plot: preparePlot(template.plot),
+      }))
+      return { defaults, plots, templates, activePlotId: active }
+    } catch {
+      return fresh()
+    }
+  }
+
+  save(data: Persisted): void {
+    localStorage.setItem(this.key, JSON.stringify(data))
   }
 }
 
-export function savePersisted(data: Persisted) {
-  localStorage.setItem(KEY, JSON.stringify(data))
+export const stagePlotRepository: StagePlotRepository = new LocalStorageStagePlotRepository()
+
+export function loadPersisted(): Persisted {
+  return stagePlotRepository.load()
+}
+
+export function savePersisted(data: Persisted): void {
+  stagePlotRepository.save(data)
 }
 
 function fresh(): Persisted {
@@ -47,19 +81,30 @@ function mergeSpecs(incoming: InstrumentSpec[] | undefined): InstrumentSpec[] {
 
 function normalizePlot(plot: Plot): Plot {
   const specs = mergeSpecs(plot.specs)
+  const placements = (plot.placements ?? []).filter((p) => !RETIRED_INSTRUMENTS.has(p.instrumentId))
   return ensureConductor({
     ...plot,
     specs,
-    labels: plot.labels ?? [],
+    placements,
+    labels: (plot.labels ?? []).filter((label) => label.section !== 'Celeste'),
     hiddenSections: plot.hiddenSections ?? [],
     stage: {
       ...plot.stage,
-      grid: plot.stage.grid || 2,
+      grid: plot.stage.grid > 0 ? plot.stage.grid : 1,
       risers: plot.stage.risers ?? [],
       frontWidth: plot.stage.frontWidth || plot.stage.width,
       curve: plot.stage.curve || 0,
     },
   })
+}
+
+/** Drop retired instruments and refresh section labels. Safe for old saves and imports. */
+export function preparePlot(plot: Plot): Plot {
+  return syncLabels(normalizePlot(plot))
+}
+
+export function prepareSpecs(incoming: InstrumentSpec[] | undefined): InstrumentSpec[] {
+  return mergeSpecs(incoming)
 }
 
 export interface Bundle {

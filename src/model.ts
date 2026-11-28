@@ -1,3 +1,4 @@
+import { deskParts, deskPlayer, isDesk, RETIRED_INSTRUMENTS } from './desks'
 import { cloneSpecs, FACTORY_SPECS } from './factory'
 import {
   conductorOf,
@@ -20,7 +21,7 @@ export function blankStage(width = 52, depth = 40): Stage {
     shape: 'rectangle',
     frontWidth: width,
     curve: 0,
-    grid: 2,
+    grid: 1,
     showGrid: true,
     risers: [],
   }
@@ -156,7 +157,10 @@ export function defaultSection(spec: InstrumentSpec): string {
   if (spec.id === 'violin' || spec.id === 'violin-female') return '1st Violin'
   if (spec.id === 'string-bass') return 'Bass'
   if (spec.id === 'conductor-unit') return ''
-  if (spec.id === 'music-stand' || spec.id === 'podium' || spec.id === 'conductor-stand') return ''
+  if (spec.id === 'violin-desk') return '1st Violin'
+  if (spec.id === 'viola-desk') return 'Viola'
+  if (spec.id === 'cello-desk') return 'Cello'
+  if (spec.id === 'music-stand' || RETIRED_INSTRUMENTS.has(spec.id)) return ''
   return spec.name
 }
 
@@ -228,6 +232,43 @@ export function pairIntoStands(plot: Plot, ids: string[]): Plot {
     standOf.has(p.id) ? { ...p, standId: standOf.get(p.id) ?? null } : p,
   )
   return syncLabels({ ...plot, placements })
+}
+
+/** Split a desk into two players and one stand item at the positions it is drawn. */
+export function ungroupDesk(plot: Plot, id: string): { plot: Plot; ids: string[] } {
+  const desk = plot.placements.find((p) => p.id === id)
+  const parts = desk ? deskParts(desk, plot.specs) : null
+  const player = desk ? deskPlayer(desk.instrumentId) : undefined
+  if (!desk || !parts || !player) return { plot, ids: [] }
+  const leftId = uid()
+  const rightId = uid()
+  const standId = uid()
+  const shared = {
+    rotation: desk.rotation,
+    faceConductor: desk.faceConductor,
+    section: desk.section,
+    standId: null,
+    noStand: true,
+  }
+  const made: Placement[] = [
+    { id: leftId, instrumentId: player, x: parts.left.x, y: parts.left.y, ...shared },
+    { id: rightId, instrumentId: player, x: parts.right.x, y: parts.right.y, ...shared },
+    {
+      id: standId,
+      instrumentId: 'music-stand',
+      x: parts.stand.x,
+      y: parts.stand.y,
+      rotation: desk.rotation,
+      faceConductor: false,
+      section: '',
+      standId: null,
+    },
+  ]
+  const placements = plot.placements.filter((p) => p.id !== desk.id).concat(made)
+  return {
+    plot: syncLabels(applyFacing({ ...plot, placements })),
+    ids: [leftId, rightId, standId],
+  }
 }
 
 export function unpair(plot: Plot, ids: string[]): Plot {
@@ -418,16 +459,25 @@ export function sectionStats(plot: Plot): { section: string; count: number; stan
   }
   return [...groups.entries()]
     .map(([section, players]) => {
-      const showStands = players.some((p) => specOf(plot.specs, p.instrumentId).playersPerStand > 1)
+      const showStands =
+        players.some((p) => isDesk(p.instrumentId)) ||
+        players.some((p) => specOf(plot.specs, p.instrumentId).playersPerStand > 1)
       const standIds = new Set<string>()
       let solos = 0
+      let count = 0
       for (const p of players) {
+        if (isDesk(p.instrumentId)) {
+          count += 2
+          solos += 1
+          continue
+        }
+        count += 1
         const spec = specOf(plot.specs, p.instrumentId)
-        if (!spec.usesStand && spec.playersPerStand <= 1) continue
+        if (p.noStand || (!spec.usesStand && spec.playersPerStand <= 1)) continue
         if (p.standId) standIds.add(p.standId)
         else solos += 1
       }
-      return { section, count: players.length, stands: standIds.size + solos, showStands }
+      return { section, count, stands: standIds.size + solos, showStands }
     })
     .sort((a, b) => a.section.localeCompare(b.section))
 }
@@ -480,11 +530,12 @@ function labelCoversIcon(
   y: number,
   placements: Placement[],
   align: 'start' | 'middle' | 'end' = 'middle',
+  specs?: InstrumentSpec[],
 ): boolean {
   const box = labelFootprint(text, x, y, align)
   for (const p of placements) {
     if (!p.section && p.instrumentId !== 'conductor-unit') continue
-    if (boxesOverlap(box, cornersBox(iconCorners(p)), 0.3)) return true
+    if (boxesOverlap(box, cornersBox(iconCorners(p, specs)), 0.3)) return true
   }
   return false
 }
@@ -538,13 +589,14 @@ function proposeSectionLabel(
   conductor: Placement | undefined,
   text: string,
   placements: Placement[],
+  specs?: InstrumentSpec[],
 ): {
   x: number
   y: number
   align: 'start' | 'middle' | 'end'
   options: { x: number; y: number; align: 'start' | 'middle' | 'end' }[]
 } {
-  const boxes = players.map((p) => cornersBox(iconCorners(p)))
+  const boxes = players.map((p) => cornersBox(iconCorners(p, specs)))
   const minX = Math.min(...boxes.map((b) => b.minX))
   const maxX = Math.max(...boxes.map((b) => b.maxX))
   const minY = Math.min(...boxes.map((b) => b.minY))
@@ -602,7 +654,7 @@ function proposeSectionLabel(
     ranked.push({
       ...at,
       distance: near.distance,
-      cover: labelCoversIcon(text, at.x, at.y, placements, at.align),
+      cover: labelCoversIcon(text, at.x, at.y, placements, at.align, specs),
       overhang,
     })
   }
@@ -622,7 +674,7 @@ function proposeSectionLabel(
       const near = nearestPlayer(at.x, at.y, placements)
       if (!near || near.section !== section || near.distance > 8) continue
       if (Math.hypot(at.x - cx, at.y - cy) < 7.5) continue
-      if (labelCoversIcon(text, at.x, at.y, placements, at.align)) continue
+      if (labelCoversIcon(text, at.x, at.y, placements, at.align, specs)) continue
       options.push(at)
       if (options.length >= 6) break
     }
@@ -634,6 +686,7 @@ function proposeSectionLabel(
 function repairLabels(
   draft: { text: string; x: number; y: number; section: string; align: 'start' | 'middle' | 'end' }[],
   placements: Placement[],
+  specs?: InstrumentSpec[],
 ): void {
   const bad = (item: (typeof draft)[number], x = item.x, y = item.y, align = item.align) => {
     const near = nearestPlayer(x, y, placements)
@@ -641,7 +694,7 @@ function repairLabels(
     const conductor = placements.find((p) => p.instrumentId === 'conductor-unit')
     if (conductor && Math.hypot(x - conductor.x, y - conductor.y) < 7.5) return true
     const own = placements.filter((p) => p.section === item.section)
-    if (labelCoversIcon(item.text, x, y, own, align)) return true
+    if (labelCoversIcon(item.text, x, y, own, align, specs)) return true
     const box = labelFootprint(item.text, x, y, align)
     return draft.some((peer) => {
       if (peer === item) return false
@@ -695,7 +748,7 @@ export function syncLabels(plot: Plot): Plot {
     }
     const players = plot.placements.filter((p) => p.section === stat.section)
     if (!players.length) continue
-    const at = proposeSectionLabel(players, conductor, text, plot.placements)
+    const at = proposeSectionLabel(players, conductor, text, plot.placements, plot.specs)
     const radius = conductor
       ? players.reduce((s, p) => s + Math.hypot(p.x - conductor.x, p.y - conductor.y), 0) / players.length
       : 0
@@ -710,7 +763,7 @@ export function syncLabels(plot: Plot): Plot {
     })
   }
   if (fresh.length) {
-    repairLabels(fresh, plot.placements)
+    repairLabels(fresh, plot.placements, plot.specs)
     for (const item of fresh) {
       labels.push({
         id: uid(),

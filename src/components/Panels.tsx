@@ -9,7 +9,10 @@ import {
   sectionStats,
 } from '../model'
 import type { InstrumentSpec, Placement, Plot, UserTemplate } from '../types'
+import { PRODUCT_NAME } from '../brand'
+import { isDesk } from '../desks'
 import { BUILTIN_TEMPLATES } from '../templates'
+import { ZOOM_BASE } from '../zoom'
 
 const GROUPS: [InstrumentSpec['category'], string][] = [
   ['strings', 'Strings'],
@@ -17,7 +20,7 @@ const GROUPS: [InstrumentSpec['category'], string][] = [
   ['brass', 'Brass'],
   ['percussion', 'Percussion'],
   ['keyboards', 'Harp & keyboards'],
-  ['other', 'Stands & podium'],
+  ['other', 'Stands & conductor'],
 ]
 
 export function Toolbar({
@@ -64,10 +67,10 @@ export function Toolbar({
   return (
     <header className="topbar">
       <div className="brand">
-        <strong>Nashville Music Scoring</strong>
+        <strong>{PRODUCT_NAME}</strong>
         <span>Stage plots</span>
       </div>
-      <input className="plot-name" value={name} onChange={(e) => onName(e.target.value)} aria-label="Plot name" />
+      <input className="plot-name" value={name} onChange={(e) => onName(e.target.value)} aria-label="Plot name" title="Plot name. Renaming is saved with the plot." />
       <div className="tools">
         <button type="button" onClick={onUndo} disabled={!canUndo} title="Undo">Undo</button>
         <button type="button" onClick={onRedo} disabled={!canRedo} title="Redo">Redo</button>
@@ -75,7 +78,7 @@ export function Toolbar({
           Snap
           <select value={snap} onChange={(e) => onSnap(e.target.value as 'off' | 'grid' | 'foot' | 'fine')}>
             <option value="off">Off</option>
-            <option value="grid">2 ft</option>
+            <option value="grid">Grid</option>
             <option value="foot">1 ft</option>
             <option value="fine">6 in</option>
           </select>
@@ -83,12 +86,12 @@ export function Toolbar({
         <button type="button" className={showSpacing ? 'on' : ''} onClick={onSpacing}>Spacing</button>
         <button type="button" className={showLabels ? 'on' : ''} onClick={onLabels}>Labels</button>
         <button type="button" className={respect ? 'on' : ''} onClick={onRespect}>Respect gaps</button>
-        <button type="button" onClick={() => onZoom(zoom / 1.15)} aria-label="Zoom out">−</button>
-        <span className="zoom">{Math.round(zoom * 8)}%</span>
-        <button type="button" onClick={() => onZoom(zoom * 1.15)} aria-label="Zoom in">+</button>
-        <button type="button" onClick={onFit}>Fit</button>
+        <button type="button" onClick={() => onZoom(zoom / 1.15)} aria-label="Zoom out" title="Zoom out">−</button>
+        <span className="zoom" title="Zoom">{Math.round((zoom / ZOOM_BASE) * 100)}%</span>
+        <button type="button" onClick={() => onZoom(zoom * 1.15)} aria-label="Zoom in" title="Zoom in">+</button>
+        <button type="button" onClick={onFit} title="Fit the stage in the window">Fit stage</button>
         <button type="button" onClick={() => onDialog('add')}>Add section</button>
-        <button type="button" onClick={() => onDialog('library')}>Plots</button>
+        <button type="button" onClick={() => onDialog('library')}>Open…</button>
         <button type="button" onClick={() => onDialog('settings')}>Sizes</button>
         <details className="export">
           <summary>Export</summary>
@@ -133,10 +136,26 @@ export function Palette({
 }
 
 function Thumb({ id }: { id: string }) {
-  const meta = iconMeta(id)
-  const href = iconDataUrl(id)
+  const player = deskPlayerId(id)
+  const meta = iconMeta(player ?? id)
+  const href = iconDataUrl(player ?? id)
   if (!meta || !href) return <span className="zone-thumb" />
+  if (player) {
+    return (
+      <span className="desk-thumb" aria-hidden="true">
+        <img src={href} alt="" />
+        <img src={href} alt="" />
+      </span>
+    )
+  }
   return <img src={href} alt="" className="thumb" />
+}
+
+function deskPlayerId(id: string): string | undefined {
+  if (id === 'violin-desk') return 'violin'
+  if (id === 'viola-desk') return 'viola'
+  if (id === 'cello-desk') return 'cello'
+  return undefined
 }
 
 export function Inspector({
@@ -149,6 +168,7 @@ export function Inspector({
   onReaim,
   onPair,
   onUnpair,
+  onUngroup,
   onArc,
   onStage,
   onTitle,
@@ -167,6 +187,7 @@ export function Inspector({
   onReaim: (ids: string[] | 'all') => void
   onPair: () => void
   onUnpair: () => void
+  onUngroup: () => void
   onArc: (radius: number, start: number, end: number) => void
   onStage: (patch: Partial<Plot['stage']>) => void
   onTitle: (patch: Partial<Plot['title']>) => void
@@ -226,6 +247,7 @@ export function Inspector({
           <div className="row-actions">
             <button type="button" onClick={() => onReaim([one.id])}>Re-aim</button>
             {one.standId && <button type="button" onClick={onUnpair}>Unpair stand</button>}
+            {isDesk(one.instrumentId) && <button type="button" onClick={onUngroup}>Ungroup desk</button>}
             <button type="button" onClick={onDuplicate}>Duplicate</button>
             {one.instrumentId !== 'conductor-unit' && <button type="button" onClick={onDelete}>Delete</button>}
           </div>
@@ -430,7 +452,7 @@ export function SettingsDialog({
             </tr>
           </thead>
           <tbody>
-            {specs.map((s) => (
+            {specs.filter((s) => !isDesk(s.id)).map((s) => (
               <tr key={s.id}>
                 <th>{s.name}</th>
                 <td><Num value={s.playersPerStand} step={1} onChange={(n) => update(s.id, { playersPerStand: n })} /></td>
@@ -471,6 +493,7 @@ export function LibraryDialog({
   onDeleteTemplate,
   onExportJson,
   onImport,
+  onSavePlot,
   onClose,
 }: {
   plots: { id: string; name: string }[]
@@ -485,52 +508,64 @@ export function LibraryDialog({
   onDeleteTemplate: (id: string) => void
   onExportJson: (everything: boolean) => void
   onImport: (file: File) => void
+  onSavePlot: () => void
   onClose: () => void
 }) {
   const [name, setName] = useState('My template')
   return (
     <dialog className="sheet narrow" open>
       <header>
-        <h2>Plots and templates</h2>
+        <h2>Open…</h2>
         <button type="button" onClick={onClose}>Close</button>
       </header>
+      <p className="fine">
+        A plot is the layout you are editing. It is stored in this browser as you work. A template is only a starting layout. A new plot made from a template does not change that template.
+      </p>
+      <h3>This plot</h3>
       <div className="row-actions">
+        <button type="button" onClick={onSavePlot}>Save plot</button>
+        <button type="button" onClick={onDuplicate}>Duplicate this plot</button>
+        <button type="button" onClick={onDelete}>Delete this plot</button>
         <button type="button" onClick={onNew}>New empty plot</button>
-        <button type="button" onClick={onDuplicate}>Duplicate</button>
-        <button type="button" onClick={onDelete}>Delete</button>
       </div>
+      <p className="fine">Rename the open plot in the name field at the top of the window.</p>
+      <h3>Saved plots</h3>
       <ul className="roster">
         {plots.map((p) => (
           <li key={p.id}>
-            <button type="button" className={p.id === activeId ? 'on' : ''} onClick={() => onOpen(p.id)}>{p.name}</button>
+            <span className="name">{p.name}{p.id === activeId ? ' (open)' : ''}</span>
+            <button type="button" onClick={() => onOpen(p.id)}>Open</button>
           </li>
         ))}
       </ul>
-      <h3>Start from a template</h3>
+      <h3>Templates</h3>
+      <label>Template name
+        <input value={name} onChange={(e) => setName(e.target.value)} aria-label="Template name" />
+      </label>
+      <button type="button" onClick={() => onSaveTemplate(name)}>Save as template</button>
+      <p className="fine">To change a template, use New from template, edit the plot, then Save as template again. Delete template removes the old copy.</p>
       <ul className="roster">
         {BUILTIN_TEMPLATES.map((t) => (
           <li key={t.id}>
-            <button type="button" onClick={() => onTemplate(t.id)}>{t.name}</button>
-            <p className="fine">{t.blurb}</p>
+            <span className="name">{t.name}</span>
+            <button type="button" onClick={() => onTemplate(t.id)}>New from template</button>
           </li>
         ))}
         {templates.map((t) => (
           <li key={t.id}>
-            <button type="button" onClick={() => onTemplate(t.id)}>{t.name}</button>
+            <span className="name">{t.name}</span>
+            <button type="button" onClick={() => onTemplate(t.id)}>New from template</button>
             <button type="button" onClick={() => onDeleteTemplate(t.id)}>Delete template</button>
           </li>
         ))}
       </ul>
-      <label>Save this plot as a template
-        <input value={name} onChange={(e) => setName(e.target.value)} />
-      </label>
-      <button type="button" onClick={() => onSaveTemplate(name)}>Save template</button>
+      <h3>JSON backup</h3>
       <div className="row-actions">
-        <button type="button" onClick={() => onExportJson(false)}>Export this plot JSON</button>
-        <button type="button" onClick={() => onExportJson(true)}>Export backup JSON</button>
+        <button type="button" onClick={() => onExportJson(false)}>Export this plot</button>
+        <button type="button" onClick={() => onExportJson(true)}>Export all plots</button>
         <label className="file">
           Import JSON
-          <input type="file" accept="application/json" onChange={(e) => e.target.files?.[0] && onImport(e.target.files[0])} />
+          <input type="file" accept="application/json,.json" onChange={(e) => e.target.files?.[0] && onImport(e.target.files[0])} />
         </label>
       </div>
     </dialog>
@@ -611,11 +646,13 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
       </header>
       <ul className="help">
         <li>Drag a player from the palette. They turn to face the conductor.</li>
-        <li>Scroll to pan. Hold Ctrl and scroll to zoom. Space-drag also pans.</li>
+        <li>Scroll or pinch to zoom toward the cursor, from 25% to 800%. The + and − buttons use the same range.</li>
+        <li>Drag empty stage to box-select. Middle-drag, or hold Space and drag, to pan.</li>
         <li>Arrow keys nudge. Shift nudges by 6 inches.</li>
         <li>Drag the round handle to rotate. Hold Shift to snap to 15°.</li>
         <li>Violins, violas, and cellos share a stand in pairs. Add a section to pair them automatically.</li>
         <li>Spacing zones are the clearance around each player. The drawings stay at real size: every chair is 2 ft wide.</li>
+        <li>Open… holds Save plot, Open, Save as template, New from template, and JSON backup. The plot name at the top renames the open plot.</li>
         <li>Sizes you edit under “My defaults” are used for the next plot. Reset puts the studio table back.</li>
       </ul>
     </dialog>
