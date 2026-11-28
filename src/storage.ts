@@ -1,6 +1,6 @@
 import { RETIRED_INSTRUMENTS } from './desks'
 import { cloneSpecs, FACTORY_SPECS } from './factory'
-import { createPlot, ensureConductor, normalizeSpec, syncLabels } from './model'
+import { createPlot, normalizeSpec, syncLabels } from './model'
 import type { InstrumentSpec, Plot, UserTemplate } from './types'
 
 const STORAGE_KEY = 'nms-stage-plots-v1'
@@ -88,8 +88,10 @@ function migrateGrid(grid: number | undefined): number {
 
 function normalizePlot(plot: Plot): Plot {
   const specs = mergeSpecs(plot.specs)
-  const placements = (plot.placements ?? []).filter((p) => !RETIRED_INSTRUMENTS.has(p.instrumentId))
-  return ensureConductor({
+  const placements = (plot.placements ?? [])
+    .filter((p) => !RETIRED_INSTRUMENTS.has(p.instrumentId))
+    .map((p) => (p.instrumentId === 'conductor-unit' ? uprightConductor(p) : p))
+  return {
     ...plot,
     specs,
     placements,
@@ -102,7 +104,14 @@ function normalizePlot(plot: Plot): Plot {
       frontWidth: plot.stage.frontWidth || plot.stage.width,
       curve: plot.stage.curve || 0,
     },
-  })
+  }
+}
+
+/** A palette drop used to store rotation 0, which drew him head-down. 180 faces the players. */
+function uprightConductor<T extends { rotation: number }>(placement: T): T {
+  const rotation = ((placement.rotation % 360) + 360) % 360
+  if (rotation < 0.5 || rotation > 359.5) return { ...placement, rotation: 180 }
+  return placement
 }
 
 /** Drop retired instruments and refresh section labels. Safe for old saves and imports. */

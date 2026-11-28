@@ -436,7 +436,7 @@ export const FACTORY_SPECS: InstrumentSpec[] = [
     bellRight: 0,
     slideFront: 0,
     spaceMode: 'none',
-    notes: 'Conductor, podium, and score stand in one drawing. Players aim at this point. It stays on every plot.',
+    notes: 'Conductor, podium, and score stand in one drawing. He faces upstage, toward the players. Delete removes him like any other item.',
   }),
 ]
 

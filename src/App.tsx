@@ -98,7 +98,7 @@ export default function App() {
       if (event.key === 'ArrowUp') nudge(0, step)
       if (event.key === 'ArrowDown') nudge(0, -step)
       if (event.key === 'Escape') setSelected([])
-      if ((event.key === 'Delete' || event.key === 'Backspace') && selected.length) {
+      if ((event.key === 'Delete' || event.key === 'Backspace' || event.key === 'Enter' || event.key === 'NumpadEnter') && selected.length) {
         event.preventDefault()
         change(deletePlacements(plot, selected))
         setSelected([])

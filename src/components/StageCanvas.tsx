@@ -36,6 +36,9 @@ interface DragPan {
   y: number
   panX: number
   panY: number
+  /** A left-click that never moves clears the selection on release. */
+  clears: boolean
+  moved: boolean
 }
 interface DragMarquee {
   kind: 'marquee'
@@ -102,6 +105,7 @@ export function StageCanvas({
   viewRef.current = view
   const [marquee, setMarquee] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
   const [grabbing, setGrabbing] = useState(false)
+  const [overIcon, setOverIcon] = useState(false)
   const frame = stageFrame(plot.stage)
   const step = snapMode === 'grid' ? plot.stage.grid || 1 : snapMode === 'foot' ? 1 : snapMode === 'fine' ? 0.5 : 0
 
@@ -114,9 +118,17 @@ export function StageCanvas({
   }
 
   function onPointerDown(event: React.PointerEvent<SVGSVGElement>) {
-    if (event.button === 1 || (spaceDown && event.button === 0)) {
+    if (event.button === 1 || (spaceDown && event.button === 0 && !event.shiftKey)) {
       event.preventDefault()
-      drag.current = { kind: 'pan', x: event.clientX, y: event.clientY, panX: viewRef.current.panX, panY: viewRef.current.panY }
+      drag.current = {
+        kind: 'pan',
+        x: event.clientX,
+        y: event.clientY,
+        panX: viewRef.current.panX,
+        panY: viewRef.current.panY,
+        clears: false,
+        moved: true,
+      }
       setGrabbing(true)
       event.currentTarget.setPointerCapture(event.pointerId)
       return
@@ -176,20 +188,44 @@ export function StageCanvas({
       event.currentTarget.setPointerCapture(event.pointerId)
       return
     }
-    if (!additive) setSelected([])
-    drag.current = { kind: 'marquee', x: world.x, y: world.y, lx: world.lx, ly: world.ly, additive }
-    setMarquee({ x: world.lx, y: world.ly, w: 0, h: 0 })
+    if (event.button === 0 && event.shiftKey) {
+      drag.current = { kind: 'marquee', x: world.x, y: world.y, lx: world.lx, ly: world.ly, additive: false }
+      setMarquee({ x: world.lx, y: world.ly, w: 0, h: 0 })
+      event.currentTarget.setPointerCapture(event.pointerId)
+      return
+    }
+    drag.current = {
+      kind: 'pan',
+      x: event.clientX,
+      y: event.clientY,
+      panX: viewRef.current.panX,
+      panY: viewRef.current.panY,
+      clears: true,
+      moved: false,
+    }
     event.currentTarget.setPointerCapture(event.pointerId)
   }
 
   function onPointerMove(event: React.PointerEvent<SVGSVGElement>) {
     const current = drag.current
-    if (!current) return
+    if (!current) {
+      const world = worldFromEvent(event)
+      const hit = plot.placements.some((p) => pointInRotatedIcon(world.x, world.y, p, plot.specs))
+      setOverIcon(hit)
+      return
+    }
     if (current.kind === 'pan') {
+      const dx = event.clientX - current.x
+      const dy = event.clientY - current.y
+      if (!current.moved && dx * dx + dy * dy < 16) return
+      if (!current.moved) {
+        current.moved = true
+        setGrabbing(true)
+      }
       const next = {
         ...viewRef.current,
-        panX: current.panX + event.clientX - current.x,
-        panY: current.panY + event.clientY - current.y,
+        panX: current.panX + dx,
+        panY: current.panY + dy,
       }
       viewRef.current = next
       setView(next)
@@ -260,7 +296,10 @@ export function StageCanvas({
       setSelected(current.additive ? [...new Set([...selected, ...hits])] : hits)
       return
     }
-    if (current.kind === 'pan') return
+    if (current.kind === 'pan') {
+      if (current.clears && !current.moved) setSelected([])
+      return
+    }
     if (current.kind === 'move') {
       onLive(finishGesture(plot, current.ids, event.altKey ? 0 : step, respectSpacing && !event.altKey))
     }
@@ -288,7 +327,7 @@ export function StageCanvas({
   return (
     <svg
       ref={svgRef}
-      className={`stage-svg${spaceDown ? ' pan-ready' : ''}${grabbing ? ' panning' : ''}`}
+      className={`stage-svg${overIcon && !grabbing ? ' over-icon' : ''}${grabbing ? ' panning' : ''}`}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}

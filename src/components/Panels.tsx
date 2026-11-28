@@ -242,10 +242,10 @@ export function Inspector({
             {one.standId && <button type="button" onClick={onUnpair}>Unpair stand</button>}
             {isDesk(one.instrumentId) && <button type="button" onClick={onUngroup}>Ungroup desk</button>}
             <button type="button" onClick={onDuplicate}>Duplicate</button>
-            {one.instrumentId !== 'conductor-unit' && <button type="button" onClick={onDelete}>Delete</button>}
+            <button type="button" onClick={onDelete}>Delete</button>
           </div>
           {one.instrumentId === 'conductor-unit' && (
-            <p className="fine">Everyone with “Face the conductor” on turns toward this podium. The conductor stays on the plot.</p>
+            <p className="fine">He faces the players. Everyone with “Face the conductor” on turns toward him. Delete, Backspace, and Enter remove him.</p>
           )}
           {one.instrumentId === 'percussion-area' && (
             <>
@@ -639,7 +639,7 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
       <ul className="help">
         <li>Drag a player from the palette. They turn to face the conductor.</li>
         <li>Scroll or pinch to zoom toward the cursor, from 25% to 800%. The + and − buttons use the same range.</li>
-        <li>Drag empty stage to box-select. Middle-drag, or hold Space and drag, to pan.</li>
+        <li>Drag empty stage to pan the view. The cursor is a hand while you pan. Shift-drag empty stage to box-select. A click on empty stage clears the selection.</li>
         <li>Arrow keys nudge. Shift nudges by 6 inches.</li>
         <li>Drag the round handle to rotate. Hold Shift to snap to 15°.</li>
         <li>A violin, viola, or cello desk is two players with 2 ft of clear space between the chairs and one stand centered 2 ft in front.</li>

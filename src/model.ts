@@ -71,15 +71,6 @@ export function applyFacing(plot: Plot): Plot {
   }
 }
 
-export function ensureConductor(plot: Plot): Plot {
-  if (conductorOf(plot.placements)) return plot
-  return {
-    ...plot,
-    placements: [conductorPlacement(plot.stage), ...plot.placements],
-    conductorCentered: true,
-  }
-}
-
 export function withStage(plot: Plot, stage: Stage): Plot {
   const prev = plot.stage
   let placements = plot.placements
@@ -143,7 +134,7 @@ export function addPlayer(
     figure,
     x,
     y,
-    rotation: 0,
+    rotation: instrumentId === 'conductor-unit' ? 180 : 0,
     faceConductor: instrumentId !== 'conductor-unit',
     section: section ?? defaultSection(spec),
     standId: null,
@@ -166,9 +157,7 @@ export function defaultSection(spec: InstrumentSpec): string {
 
 export function deletePlacements(plot: Plot, ids: string[]): Plot {
   const idset = new Set(ids)
-  const placements = plot.placements.filter(
-    (p) => p.instrumentId === 'conductor-unit' || !idset.has(p.id),
-  )
+  const placements = plot.placements.filter((p) => !idset.has(p.id))
   return syncLabels({ ...plot, placements })
 }
 
