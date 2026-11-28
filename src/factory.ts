@@ -392,8 +392,8 @@ export const FACTORY_SPECS: InstrumentSpec[] = [
     name: 'Music stand',
     short: 'STAND',
     category: 'other',
-    width: fixed(20 / 12),
-    depth: fixed(1.5),
+    width: fixed(2),
+    depth: fixed(2),
     area: fixed(2.5),
     standDistance: 0,
     playersPerStand: 1,
@@ -403,7 +403,7 @@ export const FACTORY_SPECS: InstrumentSpec[] = [
     bellRight: 0,
     slideFront: 0,
     spaceMode: 'none',
-    notes: 'Desk is 20 inches wide. Shared string stands are drawn automatically.',
+    notes: 'Desk is 2 ft wide. The ledge faces the player. Shared string stands are drawn automatically.',
   }),
   spec({
     id: 'conductor-stand',
@@ -457,7 +457,7 @@ export const FACTORY_SPECS: InstrumentSpec[] = [
     bellRight: 0,
     slideFront: 0,
     spaceMode: 'none',
-    notes: 'Podium, conductor, and 30-inch score stand. Players aim at this point. It stays on every plot.',
+    notes: 'Conductor, podium, and score stand in one drawing. Players aim at this point. It stays on every plot.',
   }),
 ]
 

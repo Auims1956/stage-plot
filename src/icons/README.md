@@ -12,7 +12,7 @@ To replace an icon, drop `assets/<id>.svg` in place and set the measurement in `
 - `scale: "shoulder"` and `spanUnits` = the shoulder width, `spanFeet` = the violinist’s shoulder width (about 1.417 ft)
 - `scale: "span"` for furniture, with the real-world size of the measured edge
 
-`baseRotation` is degrees added when drawing. Players face down in the file (`0`). The conductor unit faces up, so its base rotation is `180` and a stored rotation of `180` points the conductor upstage.
+`baseRotation` is degrees added when drawing. Players face down in the file (`0`). The conductor drawing faces up, so its base rotation is `180` and a stored rotation of `180` points the conductor upstage. The harp faces left (`-90`). The piano and music stand face up (`180`), so the pianist and the stand's ledge turn toward the people using them.
 
 `anchorX` / `anchorY` are the seat or stance point in viewBox units, measured from the viewBox origin. Rotation pivots there.
 

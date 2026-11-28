@@ -149,9 +149,6 @@ export function blockZone(placement: Placement, spec: InstrumentSpec): Zone {
   return { x: -w / 2, y: -h / 2, w, h }
 }
 
-/** Hit box for the composed conductor (figure, podium, and score stand), in the unit's local frame. */
-export const CONDUCTOR_HIT = { w: 4.4, h: 8.3, ax: 2.2, ay: 5.25 }
-
 export function placedCorners(
   origin: Pt,
   box: { x: number; y: number; w: number; h: number },
@@ -173,21 +170,19 @@ export function placedCorners(
   })
 }
 
+function drawnMeta(p: Placement) {
+  if (p.instrumentId === 'conductor-unit') return iconMeta('conductor')
+  return iconMeta(resolveIconId(p.instrumentId, p.figure))
+}
+
 /** World corners of the drawn icon, including the conductor unit. */
 export function iconCorners(p: Placement): Pt[] {
-  if (p.instrumentId === 'conductor-unit') {
-    return placedCorners(
-      p,
-      { x: -CONDUCTOR_HIT.ax, y: -CONDUCTOR_HIT.ay, w: CONDUCTOR_HIT.w, h: CONDUCTOR_HIT.h },
-      p.rotation + 180,
-    )
-  }
   if (p.instrumentId === 'percussion-area') {
     const w = p.w ?? 18
     const d = p.d ?? 12.5
     return placedCorners(p, { x: -w / 2, y: -d / 2, w, h: d }, p.rotation)
   }
-  const meta = iconMeta(resolveIconId(p.instrumentId, p.figure))
+  const meta = drawnMeta(p)
   if (!meta) {
     return placedCorners(p, { x: -1, y: -1, w: 2, h: 2 }, p.rotation)
   }
@@ -328,7 +323,11 @@ function standFootprints(
   const push = (x: number, y: number, rotation: number, owners: Set<string>) => {
     out.push({
       owners,
-      corners: placedCorners({ x, y }, { x: -box.ax, y: -box.ay, w: box.w, h: box.h }, rotation),
+      corners: placedCorners(
+        { x, y },
+        { x: -box.ax, y: -box.ay, w: box.w, h: box.h },
+        rotation + meta.baseRotation,
+      ),
     })
   }
   for (const group of groups.values()) {
@@ -409,10 +408,10 @@ function edgeNormals(poly: Pt[]): Pt[] {
 }
 
 export function rotateHandle(p: Placement): Pt {
-  const unit = p.instrumentId === 'conductor-unit'
-  const meta = iconMeta(resolveIconId(p.instrumentId, p.figure))
-  const reach = unit ? 3.4 : meta ? iconBox(meta).h - iconBox(meta).ay + 0.7 : 1.6
-  const spin = unit ? p.rotation + 180 : p.rotation + (meta?.baseRotation ?? 0)
+  const meta = drawnMeta(p)
+  const box = meta ? iconBox(meta) : null
+  const reach = box ? box.h - box.ay + 0.7 : 1.6
+  const spin = p.rotation + (meta?.baseRotation ?? 0)
   const t = (spin * Math.PI) / 180
   const screenX = -reach * Math.sin(t)
   const screenY = reach * Math.cos(t)
@@ -424,18 +423,7 @@ export function pointInRotatedIcon(
   py: number,
   placement: Placement,
 ): boolean {
-  const meta = iconMeta(resolveIconId(placement.instrumentId, placement.figure))
-  if (placement.instrumentId === 'conductor-unit') {
-    const box = CONDUCTOR_HIT
-    const t = ((placement.rotation + 180) * Math.PI) / 180
-    const dx = px - placement.x
-    const dy = py - placement.y
-    const screenX = dx
-    const screenY = -dy
-    const lx = screenX * Math.cos(t) + screenY * Math.sin(t)
-    const ly = -screenX * Math.sin(t) + screenY * Math.cos(t)
-    return lx >= -box.ax && lx <= box.w - box.ax && ly >= -box.ay && ly <= box.h - box.ay
-  }
+  const meta = drawnMeta(placement)
   if (!meta) {
     const dx = px - placement.x
     const dy = py - placement.y

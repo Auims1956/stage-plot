@@ -24,28 +24,28 @@
     "shoulderUnits": 17.3
   },
   "harp": {
-    "vbW": 50.84,
-    "vbH": 69.69,
-    "anchorX": 37.22,
-    "anchorY": 19.42,
-    "scale": "chair",
-    "spanUnits": 24,
-    "spanFeet": 2,
-    "baseRotation": 0,
-    "chairUnits": 24,
-    "shoulderUnits": 17.3
+    "vbW": 1232,
+    "vbH": 1762,
+    "anchorX": 980,
+    "anchorY": 1060,
+    "scale": "span",
+    "spanUnits": 221,
+    "spanFeet": 0.617,
+    "baseRotation": -90,
+    "chairUnits": 0,
+    "shoulderUnits": 0
   },
   "piano": {
-    "vbW": 67.44,
-    "vbH": 168.14,
-    "anchorX": 37.22,
-    "anchorY": 133.22,
-    "scale": "chair",
-    "spanUnits": 24,
-    "spanFeet": 2,
-    "baseRotation": 0,
-    "chairUnits": 24,
-    "shoulderUnits": 17.3
+    "vbW": 1207,
+    "vbH": 1741,
+    "anchorX": 600,
+    "anchorY": 1580,
+    "scale": "span",
+    "spanUnits": 154,
+    "spanFeet": 0.617,
+    "baseRotation": 180,
+    "chairUnits": 0,
+    "shoulderUnits": 0
   },
   "celeste": {
     "vbW": 54.44,
@@ -72,16 +72,16 @@
     "shoulderUnits": 17.3
   },
   "music-stand": {
-    "vbW": 22.44,
-    "vbH": 19.79,
-    "anchorX": 11.22,
-    "anchorY": 5.22,
+    "vbW": 1255,
+    "vbH": 1277,
+    "anchorX": 627,
+    "anchorY": 520,
     "scale": "span",
-    "spanUnits": 20,
-    "spanFeet": 1.6666666666666667,
-    "baseRotation": 0,
+    "spanUnits": 1249,
+    "spanFeet": 2,
+    "baseRotation": 180,
     "chairUnits": 0,
-    "shoulderUnits": 17.3
+    "shoulderUnits": 0
   },
   "conductor-stand": {
     "vbW": 32.44,
