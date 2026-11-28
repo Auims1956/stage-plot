@@ -1,0 +1,371 @@
+import type { InstrumentSpec, Placement, Stage, Warning } from './types'
+import { iconBox, iconMeta } from './icons/library'
+
+export interface Pt {
+  x: number
+  y: number
+}
+
+export function stagePolygon(stage: Stage): Pt[] {
+  const back = stage.width
+  const front = stage.shape === 'trapezoid' ? stage.frontWidth : stage.width
+  const maxW = Math.max(back, front)
+  const backLeft = (maxW - back) / 2
+  const frontLeft = (maxW - front) / 2
+  const depth = stage.depth
+  if (stage.shape === 'curved' && stage.curve !== 0) {
+    const bulge = Math.max(0, stage.curve)
+    return [
+      { x: 0, y: depth },
+      { x: stage.width, y: depth },
+      { x: stage.width, y: 0 },
+      { x: stage.width / 2, y: -bulge },
+      { x: 0, y: 0 },
+    ]
+  }
+  return [
+    { x: backLeft, y: depth },
+    { x: backLeft + back, y: depth },
+    { x: frontLeft + front, y: 0 },
+    { x: frontLeft, y: 0 },
+  ]
+}
+
+export interface Frame {
+  minX: number
+  maxX: number
+  minY: number
+  maxY: number
+  width: number
+  height: number
+}
+
+export function stageFrame(stage: Stage): Frame {
+  const poly = stagePolygon(stage)
+  const xs = poly.map((p) => p.x)
+  const ys = poly.map((p) => p.y)
+  const minX = Math.min(...xs, 0)
+  const maxX = Math.max(...xs, stage.width)
+  const minY = Math.min(...ys, 0)
+  const maxY = Math.max(...ys, stage.depth)
+  return { minX, maxX, minY, maxY, width: maxX - minX, height: maxY - minY }
+}
+
+export function toLocal(frame: Frame, x: number, y: number): Pt {
+  return { x: x - frame.minX, y: frame.maxY - y }
+}
+
+export function toWorld(frame: Frame, lx: number, ly: number): Pt {
+  return { x: frame.minX + lx, y: frame.maxY - ly }
+}
+
+/** 0 = downstage. Positive = clockwise on screen. */
+export function facingRotation(px: number, py: number, cx: number, cy: number): number {
+  const dx = cx - px
+  const dyScreen = py - cy
+  if (Math.hypot(dx, dyScreen) < 1e-4) return 0
+  return (-Math.atan2(dx, dyScreen) * 180) / Math.PI
+}
+
+export function axes(rotationDeg: number): { front: Pt; right: Pt } {
+  const t = (rotationDeg * Math.PI) / 180
+  return {
+    front: { x: -Math.sin(t), y: -Math.cos(t) },
+    right: { x: -Math.cos(t), y: Math.sin(t) },
+  }
+}
+
+export function snap(value: number, step: number): number {
+  if (step <= 0) return value
+  return Math.round(value / step) * step
+}
+
+export function meanAngle(degs: number[]): number {
+  if (!degs.length) return 0
+  let s = 0
+  let c = 0
+  for (const d of degs) {
+    const r = (d * Math.PI) / 180
+    s += Math.sin(r)
+    c += Math.cos(r)
+  }
+  return (Math.atan2(s, c) * 180) / Math.PI
+}
+
+export function conductorOf(placements: Placement[]): Placement | undefined {
+  return placements.find((p) => p.instrumentId === 'conductor-unit')
+}
+
+export function specOf(specs: InstrumentSpec[], id: string): InstrumentSpec {
+  const found = specs.find((s) => s.id === id)
+  if (!found) {
+    return {
+      id,
+      name: id,
+      short: id.toUpperCase(),
+      category: 'other',
+      width: { min: 3, max: 3, value: 3 },
+      depth: { min: 4, max: 4, value: 4 },
+      area: { min: 12, max: 12, value: 12 },
+      playersPerStand: 1,
+      standDistance: 1.7,
+      usesStand: false,
+      extraRight: 0,
+      bellBack: 0,
+      bellRight: 0,
+      slideFront: 0,
+      spaceMode: 'none',
+      notes: '',
+    }
+  }
+  return found
+}
+
+function dot(ax: number, ay: number, b: Pt): number {
+  return ax * b.x + ay * b.y
+}
+
+export interface Zone {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+/** Spacing cell in the player's local frame: +x viewer's right, +y downstage. */
+export function rowZone(spec: InstrumentSpec): Zone {
+  const extra = spec.extraRight
+  return {
+    x: -spec.width.value / 2 - extra,
+    y: -spec.depth.value / 2,
+    w: spec.width.value + extra,
+    h: spec.depth.value,
+  }
+}
+
+export function blockZone(placement: Placement, spec: InstrumentSpec): Zone {
+  const w = placement.w ?? spec.width.value
+  const h = placement.d ?? spec.depth.value
+  return { x: -w / 2, y: -h / 2, w, h }
+}
+
+function skipSpacing(id: string): boolean {
+  return (
+    id === 'conductor-unit' ||
+    id === 'music-stand' ||
+    id === 'conductor-stand' ||
+    id === 'podium' ||
+    id === 'percussion-area'
+  )
+}
+
+export function warningsFor(placements: Placement[], specs: InstrumentSpec[]): Warning[] {
+  const map = new Map<string, { level: 'amber' | 'red'; reason: string }>()
+  const bump = (id: string, level: 'amber' | 'red', reason: string) => {
+    const prev = map.get(id)
+    if (!prev || (prev.level === 'amber' && level === 'red')) map.set(id, { level, reason })
+  }
+  const players = placements.filter((p) => !skipSpacing(p.instrumentId))
+  for (let i = 0; i < players.length; i++) {
+    const a = players[i]
+    const sa = specOf(specs, a.instrumentId)
+    if (sa.spaceMode === 'none') continue
+    const A = axes(a.rotation)
+    for (let j = 0; j < players.length; j++) {
+      if (i === j) continue
+      const b = players[j]
+      const sb = specOf(specs, b.instrumentId)
+      if (a.standId && a.standId === b.standId) continue
+      const dx = b.x - a.x
+      const dy = b.y - a.y
+      const lateral = dot(dx, dy, A.right)
+      const forward = dot(dx, dy, A.front)
+      const absL = Math.abs(lateral)
+      const absF = Math.abs(forward)
+      if (sa.spaceMode === 'row' && sb.spaceMode === 'row') {
+        const dist = Math.hypot(dx, dy)
+        const beside = absL >= absF && absF < sa.depth.value * 0.9
+        const inline = absF > absL && absL < sa.width.value * 0.9
+        if (beside) {
+          let need = sa.width.min
+          if (lateral > 0) need += sa.extraRight
+          if (dist < need - 0.05) {
+            const level = dist < need * 0.85 ? 'red' : 'amber'
+            bump(a.id, level, `Side spacing ${dist.toFixed(2)} ft is under the ${need.toFixed(2)} ft minimum`)
+          }
+        } else if (inline) {
+          const need = sa.depth.min
+          if (dist < need - 0.05) {
+            const level = dist < need * 0.85 ? 'red' : 'amber'
+            bump(a.id, level, `Row spacing ${dist.toFixed(2)} ft is under the ${need.toFixed(2)} ft minimum`)
+          }
+        }
+      }
+      if (sa.bellBack > 0) {
+        const inBell =
+          lateral > 0.15 &&
+          lateral < 0.15 + sa.bellRight &&
+          forward < -0.15 &&
+          forward > -(0.15 + sa.bellBack)
+        if (inBell) bump(a.id, 'red', 'Another player is in the horn bell clearance')
+      }
+      if (sa.slideFront > 0) {
+        const inSlide = forward > 0.7 && forward < sa.slideFront && Math.abs(lateral) < 0.9
+        if (inSlide) bump(a.id, 'red', 'Someone is standing in the trombone slide path')
+      }
+      if (sa.spaceMode === 'block' || sb.spaceMode === 'block') {
+        if (blocksOverlap(a, sa, b, sb)) {
+          bump(a.id, 'red', 'Clearance zones overlap')
+        }
+      }
+    }
+  }
+  return [...map.entries()].map(([id, info]) => ({ id, ...info }))
+}
+
+function worldCorners(p: Placement, spec: InstrumentSpec): Pt[] {
+  const zone = spec.spaceMode === 'block' ? blockZone(p, spec) : rowZone(spec)
+  const local = [
+    [zone.x, zone.y],
+    [zone.x + zone.w, zone.y],
+    [zone.x + zone.w, zone.y + zone.h],
+    [zone.x, zone.y + zone.h],
+  ]
+  const t = (p.rotation * Math.PI) / 180
+  const cos = Math.cos(t)
+  const sin = Math.sin(t)
+  return local.map(([lx, ly]) => {
+    const screenX = lx * cos - ly * sin
+    const screenY = lx * sin + ly * cos
+    return { x: p.x + screenX, y: p.y - screenY }
+  })
+}
+
+function blocksOverlap(a: Placement, sa: InstrumentSpec, b: Placement, sb: InstrumentSpec): boolean {
+  return sat(worldCorners(a, sa), worldCorners(b, sb))
+}
+
+function sat(a: Pt[], b: Pt[]): boolean {
+  const axes = [...edgeNormals(a), ...edgeNormals(b)]
+  for (const axis of axes) {
+    let a0 = Infinity
+    let a1 = -Infinity
+    let b0 = Infinity
+    let b1 = -Infinity
+    for (const p of a) {
+      const v = p.x * axis.x + p.y * axis.y
+      a0 = Math.min(a0, v)
+      a1 = Math.max(a1, v)
+    }
+    for (const p of b) {
+      const v = p.x * axis.x + p.y * axis.y
+      b0 = Math.min(b0, v)
+      b1 = Math.max(b1, v)
+    }
+    if (a1 < b0 - 0.02 || b1 < a0 - 0.02) return false
+  }
+  return true
+}
+
+function edgeNormals(poly: Pt[]): Pt[] {
+  const out: Pt[] = []
+  for (let i = 0; i < poly.length; i++) {
+    const n = poly[(i + 1) % poly.length]
+    const p = poly[i]
+    const dx = n.x - p.x
+    const dy = n.y - p.y
+    const len = Math.hypot(dx, dy) || 1
+    out.push({ x: -dy / len, y: dx / len })
+  }
+  return out
+}
+
+export function rotateHandle(p: Placement): Pt {
+  const meta = iconMeta(p.instrumentId)
+  const reach = meta ? iconBox(meta).h - iconBox(meta).ay + 0.7 : 1.6
+  const t = (((p.rotation + (meta?.baseRotation ?? 0)) * Math.PI) / 180)
+  const screenX = -reach * Math.sin(t)
+  const screenY = reach * Math.cos(t)
+  return { x: p.x + screenX, y: p.y - screenY }
+}
+
+export function pointInRotatedIcon(
+  px: number,
+  py: number,
+  placement: Placement,
+): boolean {
+  const meta = iconMeta(placement.instrumentId)
+  if (!meta) {
+    const dx = px - placement.x
+    const dy = py - placement.y
+    return Math.hypot(dx, dy) < 1.2
+  }
+  const box = iconBox(meta)
+  const t = ((placement.rotation + meta.baseRotation) * Math.PI) / 180
+  const dx = px - placement.x
+  const dy = py - placement.y
+  const screenX = dx
+  const screenY = -dy
+  const lx = screenX * Math.cos(t) + screenY * Math.sin(t)
+  const ly = -screenX * Math.sin(t) + screenY * Math.cos(t)
+  return lx >= -box.ax && lx <= box.w - box.ax && ly >= -box.ay && ly <= box.h - box.ay
+}
+
+export function resolveSpacing(
+  placements: Placement[],
+  specs: InstrumentSpec[],
+  movingIds: string[],
+): Placement[] {
+  const moving = new Set(movingIds)
+  if (movingIds.length === 0 || movingIds.length > 6) return placements
+  const primary = placements.find((p) => p.id === movingIds[0])
+  if (!primary || skipSpacing(primary.instrumentId)) return placements
+  let dx = 0
+  let dy = 0
+  const spec = specOf(specs, primary.instrumentId)
+  if (spec.spaceMode !== 'row') return placements
+  const A = axes(primary.rotation)
+  for (const other of placements) {
+    if (moving.has(other.id) || skipSpacing(other.instrumentId)) continue
+    if (primary.standId && primary.standId === other.standId) continue
+    const ox = other.x - primary.x
+    const oy = other.y - primary.y
+    const lateral = dot(ox, oy, A.right)
+    const forward = dot(ox, oy, A.front)
+    const absL = Math.abs(lateral)
+    const absF = Math.abs(forward)
+    if (absF < spec.depth.value * 0.62 && absL < spec.width.value + spec.extraRight + 1) {
+      let target = spec.width.value
+      if (lateral > 0) target += spec.extraRight
+      const minNeed = spec.width.min + (lateral > 0 ? spec.extraRight : 0)
+      if (absL < minNeed && absL > 0.2) {
+        const sign = lateral === 0 ? 1 : Math.sign(lateral)
+        const push = (minNeed - absL) * sign
+        dx -= A.right.x * push
+        dy -= A.right.y * push
+      } else if (Math.abs(absL - target) < 0.45 && absL > 0.2) {
+        const sign = Math.sign(lateral)
+        const push = (target - absL) * sign
+        dx -= A.right.x * push
+        dy -= A.right.y * push
+      }
+    }
+    if (absL < spec.width.value * 0.7 && absF < spec.depth.max + 0.8 && absF > 0.2) {
+      const target = spec.depth.value
+      const minNeed = spec.depth.min
+      if (absF < minNeed) {
+        const sign = Math.sign(forward)
+        const push = (minNeed - absF) * sign
+        dx -= A.front.x * push
+        dy -= A.front.y * push
+      } else if (Math.abs(absF - target) < 0.45) {
+        const sign = Math.sign(forward)
+        const push = (target - absF) * sign
+        dx -= A.front.x * push
+        dy -= A.front.y * push
+      }
+    }
+  }
+  if (Math.hypot(dx, dy) < 0.05 || Math.hypot(dx, dy) > 3) return placements
+  return placements.map((p) => (moving.has(p.id) ? { ...p, x: p.x + dx, y: p.y + dy } : p))
+}

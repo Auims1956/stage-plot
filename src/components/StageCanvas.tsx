@@ -1,0 +1,317 @@
+import { useEffect, useRef, useState, type RefObject } from 'react'
+import {
+  facingRotation,
+  pointInRotatedIcon,
+  rotateHandle,
+  snap,
+  stageFrame,
+  toWorld,
+} from '../geometry'
+import { finishGesture, movePlacements, partnerIds, setRotation } from '../model'
+import type { Plot, SnapMode, Warning } from '../types'
+import { PlotContent } from './PlotView'
+
+export interface View {
+  px: number
+  panX: number
+  panY: number
+}
+
+interface DragMove {
+  kind: 'move'
+  ids: string[]
+  startX: number
+  startY: number
+  origin: Plot
+}
+interface DragRotate {
+  kind: 'rotate'
+  id: string
+  origin: Plot
+}
+interface DragPan {
+  kind: 'pan'
+  x: number
+  y: number
+  panX: number
+  panY: number
+}
+interface DragMarquee {
+  kind: 'marquee'
+  x: number
+  y: number
+  lx: number
+  ly: number
+  additive: boolean
+}
+interface DragLabel {
+  kind: 'label'
+  id: string
+  startX: number
+  startY: number
+  ox: number
+  oy: number
+  origin: Plot
+}
+interface DragRiser {
+  kind: 'riser'
+  id: string
+  startX: number
+  startY: number
+  origin: Plot
+}
+
+type Drag = DragMove | DragRotate | DragPan | DragMarquee | DragLabel | DragRiser
+
+export function StageCanvas({
+  svgRef,
+  plot,
+  view,
+  setView,
+  selected,
+  setSelected,
+  showSpacing,
+  showLabels,
+  warnings,
+  snapMode,
+  respectSpacing,
+  onBegin,
+  onLive,
+  onCommit,
+  spaceDown,
+}: {
+  svgRef: RefObject<SVGSVGElement | null>
+  plot: Plot
+  view: View
+  setView: (view: View) => void
+  selected: string[]
+  setSelected: (ids: string[]) => void
+  showSpacing: boolean
+  showLabels: boolean
+  warnings: Warning[]
+  snapMode: SnapMode
+  respectSpacing: boolean
+  onBegin: () => void
+  onLive: (plot: Plot) => void
+  onCommit: () => void
+  spaceDown: boolean
+}) {
+  const drag = useRef<Drag | null>(null)
+  const [marquee, setMarquee] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
+  const frame = stageFrame(plot.stage)
+  const step = snapMode === 'grid' ? plot.stage.grid || 2 : snapMode === 'fine' ? (plot.stage.grid || 2) / 4 : 0
+
+  function worldFromEvent(event: { clientX: number; clientY: number }) {
+    const rect = svgRef.current!.getBoundingClientRect()
+    const lx = (event.clientX - rect.left - view.panX) / view.px
+    const ly = (event.clientY - rect.top - view.panY) / view.px
+    return { ...toWorld(frame, lx, ly), lx, ly }
+  }
+
+  function onPointerDown(event: React.PointerEvent<SVGSVGElement>) {
+    if (event.button === 1 || spaceDown) {
+      drag.current = { kind: 'pan', x: event.clientX, y: event.clientY, panX: view.panX, panY: view.panY }
+      event.currentTarget.setPointerCapture(event.pointerId)
+      return
+    }
+    const world = worldFromEvent(event)
+    const additive = event.shiftKey
+    if (selected.length === 1) {
+      const only = plot.placements.find((p) => p.id === selected[0])
+      if (only) {
+        const handle = rotateHandle(only)
+        if (Math.hypot(handle.x - world.x, handle.y - world.y) < 0.7) {
+          onBegin()
+          drag.current = { kind: 'rotate', id: only.id, origin: plot }
+          event.currentTarget.setPointerCapture(event.pointerId)
+          return
+        }
+      }
+    }
+    const hit = [...plot.placements].reverse().find((p) => pointInRotatedIcon(world.x, world.y, p))
+    if (hit) {
+      const ids = additive
+        ? selected.includes(hit.id)
+          ? selected.filter((id) => id !== hit.id)
+          : [...selected, hit.id]
+        : selected.includes(hit.id)
+          ? selected
+          : [hit.id]
+      setSelected(partnerIds(plot.placements, ids))
+      onBegin()
+      drag.current = {
+        kind: 'move',
+        ids: partnerIds(plot.placements, selected.includes(hit.id) && !additive ? selected : [hit.id]),
+        startX: world.x,
+        startY: world.y,
+        origin: plot,
+      }
+      event.currentTarget.setPointerCapture(event.pointerId)
+      return
+    }
+    const label = showLabels
+      ? [...plot.labels].reverse().find((l) => Math.hypot(l.x - world.x, l.y - world.y) < Math.max(1.4, l.text.length * 0.28))
+      : undefined
+    if (label) {
+      setSelected([label.id])
+      onBegin()
+      drag.current = { kind: 'label', id: label.id, startX: world.x, startY: world.y, ox: label.x, oy: label.y, origin: plot }
+      event.currentTarget.setPointerCapture(event.pointerId)
+      return
+    }
+    const riser = [...plot.stage.risers].reverse().find(
+      (r) => world.x >= r.x && world.x <= r.x + r.w && world.y >= r.y && world.y <= r.y + r.d,
+    )
+    if (riser) {
+      setSelected([riser.id])
+      onBegin()
+      drag.current = { kind: 'riser', id: riser.id, startX: world.x, startY: world.y, origin: plot }
+      event.currentTarget.setPointerCapture(event.pointerId)
+      return
+    }
+    if (!additive) setSelected([])
+    drag.current = { kind: 'marquee', x: world.x, y: world.y, lx: world.lx, ly: world.ly, additive }
+    setMarquee({ x: world.lx, y: world.ly, w: 0, h: 0 })
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  function onPointerMove(event: React.PointerEvent<SVGSVGElement>) {
+    const current = drag.current
+    if (!current) return
+    if (current.kind === 'pan') {
+      setView({
+        ...view,
+        panX: current.panX + event.clientX - current.x,
+        panY: current.panY + event.clientY - current.y,
+      })
+      return
+    }
+    const world = worldFromEvent(event)
+    if (current.kind === 'marquee') {
+      const x = Math.min(current.lx, world.lx)
+      const y = Math.min(current.ly, world.ly)
+      setMarquee({ x, y, w: Math.abs(world.lx - current.lx), h: Math.abs(world.ly - current.ly) })
+      return
+    }
+    if (current.kind === 'move') {
+      let dx = world.x - current.startX
+      let dy = world.y - current.startY
+      if (step > 0 && !event.altKey) {
+        const primary = current.origin.placements.find((p) => p.id === current.ids[0])
+        if (primary) {
+          dx = snap(primary.x + dx, step) - primary.x
+          dy = snap(primary.y + dy, step) - primary.y
+        }
+      }
+      onLive(movePlacements(current.origin, current.ids, dx, dy))
+      return
+    }
+    if (current.kind === 'rotate') {
+      const player = current.origin.placements.find((p) => p.id === current.id)
+      if (!player) return
+      let rotation = facingRotation(player.x, player.y, world.x, world.y)
+      if (event.shiftKey) rotation = Math.round(rotation / 15) * 15
+      onLive(setRotation(current.origin, current.id, rotation, true))
+      return
+    }
+    if (current.kind === 'label') {
+      const labels = current.origin.labels.map((label) =>
+        label.id === current.id
+          ? { ...label, x: current.ox + world.x - current.startX, y: current.oy + world.y - current.startY }
+          : label,
+      )
+      onLive({ ...current.origin, labels })
+      return
+    }
+    if (current.kind === 'riser') {
+      const risers = current.origin.stage.risers.map((riser) =>
+        riser.id === current.id
+          ? { ...riser, x: riser.x + world.x - current.startX, y: riser.y + world.y - current.startY }
+          : riser,
+      )
+      onLive({ ...current.origin, stage: { ...current.origin.stage, risers } })
+    }
+  }
+
+  function onPointerUp(event: React.PointerEvent<SVGSVGElement>) {
+    const current = drag.current
+    drag.current = null
+    setMarquee(null)
+    if (!current) return
+    if (current.kind === 'marquee') {
+      const world = worldFromEvent(event)
+      const x0 = Math.min(current.x, world.x)
+      const x1 = Math.max(current.x, world.x)
+      const y0 = Math.min(current.y, world.y)
+      const y1 = Math.max(current.y, world.y)
+      const hits = plot.placements
+        .filter((p) => p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1)
+        .map((p) => p.id)
+      setSelected(current.additive ? [...new Set([...selected, ...hits])] : hits)
+      return
+    }
+    if (current.kind === 'pan') return
+    if (current.kind === 'move') {
+      onLive(finishGesture(plot, current.ids, event.altKey ? 0 : step, respectSpacing && !event.altKey))
+    }
+    onCommit()
+  }
+
+  useEffect(() => {
+    const svg = svgRef.current
+    if (!svg) return
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault()
+      if (event.ctrlKey || event.metaKey) {
+        const rect = svg.getBoundingClientRect()
+        const mx = event.clientX - rect.left
+        const my = event.clientY - rect.top
+        const next = Math.min(90, Math.max(6, view.px * (event.deltaY < 0 ? 1.08 : 0.92)))
+        const scale = next / view.px
+        setView({ px: next, panX: mx - (mx - view.panX) * scale, panY: my - (my - view.panY) * scale })
+      } else {
+        setView({ ...view, panX: view.panX - event.deltaX, panY: view.panY - event.deltaY })
+      }
+    }
+    svg.addEventListener('wheel', onWheel, { passive: false })
+    return () => svg.removeEventListener('wheel', onWheel)
+  }, [setView, view])
+
+  const empty = plot.placements.every((p) => p.instrumentId === 'conductor-unit')
+
+  return (
+    <svg
+      ref={svgRef}
+      className="stage-svg"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+    >
+      <g transform={`translate(${view.panX} ${view.panY}) scale(${view.px})`}>
+        <PlotContent
+          plot={plot}
+          showSpacing={showSpacing}
+          showLabels={showLabels}
+          selected={selected}
+          warnings={warnings}
+        />
+        {marquee && (
+          <rect
+            x={marquee.x}
+            y={marquee.y}
+            width={marquee.w}
+            height={marquee.h}
+            fill="rgba(141,90,50,0.08)"
+            stroke="#8d5a32"
+            strokeWidth={1 / view.px}
+          />
+        )}
+      </g>
+      {empty && (
+        <text x="50%" y="46%" textAnchor="middle" className="empty-hint">
+          Drag a player onto the stage. They turn to face the conductor.
+        </text>
+      )}
+    </svg>
+  )
+}

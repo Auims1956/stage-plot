@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24.7 28.9" fill="none" stroke="#161616" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
+  <g fill="none" stroke="#161616" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" transform="translate(12.35 2.35)">
+    <rect x="-10" y="0" width="20" height="7.2" rx="0.6"/><line x1="-9.2" y1="1.15" x2="9.2" y2="1.15"/><line x1="0" y1="7" x2="0" y2="14.2"/><line x1="0" y1="12.2" x2="-8.4" y2="23.2"/><line x1="0" y1="12.2" x2="8.4" y2="23.2"/><line x1="0" y1="13.2" x2="0" y2="24.2"/>
+  </g>
+</svg>

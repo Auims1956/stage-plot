@@ -1,0 +1,611 @@
+import { useState, type PointerEvent } from 'react'
+import { iconDataUrl, iconMeta } from '../icons/library'
+import { specOf } from '../geometry'
+import {
+  addRiser,
+  defaultSection,
+  normalizeSpec,
+  resetSpecsToFactory,
+  sectionStats,
+} from '../model'
+import type { InstrumentSpec, Placement, Plot, UserTemplate } from '../types'
+import { BUILTIN_TEMPLATES } from '../templates'
+
+const GROUPS: [InstrumentSpec['category'], string][] = [
+  ['strings', 'Strings'],
+  ['woodwinds', 'Woodwinds'],
+  ['brass', 'Brass'],
+  ['percussion', 'Percussion'],
+  ['keyboards', 'Harp & keyboards'],
+  ['other', 'Stands & podium'],
+]
+
+export function Toolbar({
+  name,
+  onName,
+  canUndo,
+  canRedo,
+  onUndo,
+  onRedo,
+  snap,
+  onSnap,
+  showSpacing,
+  onSpacing,
+  showLabels,
+  onLabels,
+  respect,
+  onRespect,
+  zoom,
+  onZoom,
+  onFit,
+  onExport,
+  onDialog,
+}: {
+  name: string
+  onName: (name: string) => void
+  canUndo: boolean
+  canRedo: boolean
+  onUndo: () => void
+  onRedo: () => void
+  snap: 'off' | 'grid' | 'fine'
+  onSnap: (snap: 'off' | 'grid' | 'fine') => void
+  showSpacing: boolean
+  onSpacing: () => void
+  showLabels: boolean
+  onLabels: () => void
+  respect: boolean
+  onRespect: () => void
+  zoom: number
+  onZoom: (zoom: number) => void
+  onFit: () => void
+  onExport: (kind: 'png' | 'pdf' | 'svg') => void
+  onDialog: (dialog: 'settings' | 'library' | 'add' | 'help') => void
+}) {
+  return (
+    <header className="topbar">
+      <div className="brand">
+        <strong>Nashville Music Scoring</strong>
+        <span>Stage plots</span>
+      </div>
+      <input className="plot-name" value={name} onChange={(e) => onName(e.target.value)} aria-label="Plot name" />
+      <div className="tools">
+        <button type="button" onClick={onUndo} disabled={!canUndo} title="Undo">Undo</button>
+        <button type="button" onClick={onRedo} disabled={!canRedo} title="Redo">Redo</button>
+        <label className="inline">
+          Snap
+          <select value={snap} onChange={(e) => onSnap(e.target.value as 'off' | 'grid' | 'fine')}>
+            <option value="off">Off</option>
+            <option value="grid">2 ft grid</option>
+            <option value="fine">6 in</option>
+          </select>
+        </label>
+        <button type="button" className={showSpacing ? 'on' : ''} onClick={onSpacing}>Spacing</button>
+        <button type="button" className={showLabels ? 'on' : ''} onClick={onLabels}>Labels</button>
+        <button type="button" className={respect ? 'on' : ''} onClick={onRespect}>Respect gaps</button>
+        <button type="button" onClick={() => onZoom(zoom / 1.15)} aria-label="Zoom out">−</button>
+        <span className="zoom">{Math.round(zoom * 8)}%</span>
+        <button type="button" onClick={() => onZoom(zoom * 1.15)} aria-label="Zoom in">+</button>
+        <button type="button" onClick={onFit}>Fit</button>
+        <button type="button" onClick={() => onDialog('add')}>Add section</button>
+        <button type="button" onClick={() => onDialog('library')}>Plots</button>
+        <button type="button" onClick={() => onDialog('settings')}>Sizes</button>
+        <details className="export">
+          <summary>Export</summary>
+          <button type="button" onClick={() => onExport('png')}>PNG</button>
+          <button type="button" onClick={() => onExport('pdf')}>PDF</button>
+          <button type="button" onClick={() => onExport('svg')}>SVG</button>
+        </details>
+        <button type="button" onClick={() => onDialog('help')}>?</button>
+      </div>
+    </header>
+  )
+}
+
+export function Palette({
+  specs,
+  onAdd,
+  onDrag,
+}: {
+  specs: InstrumentSpec[]
+  onAdd: (id: string) => void
+  onDrag: (id: string, event: PointerEvent<HTMLButtonElement>) => void
+}) {
+  return (
+    <aside className="palette">
+      <p className="hint">Drag onto the stage, or press + to drop one near the conductor.</p>
+      {GROUPS.map(([category, label]) => (
+        <section key={category}>
+          <h2>{label}</h2>
+          {specs.filter((s) => s.category === category).map((spec) => (
+            <div className="swatch" key={spec.id}>
+              <button type="button" className="drag" onPointerDown={(e) => onDrag(spec.id, e)} title={`Drag ${spec.name}`}>
+                <Thumb id={spec.id} />
+                <span>{spec.name}</span>
+              </button>
+              <button type="button" className="plus" onClick={() => onAdd(spec.id)} aria-label={`Add ${spec.name}`}>+</button>
+            </div>
+          ))}
+        </section>
+      ))}
+    </aside>
+  )
+}
+
+function Thumb({ id }: { id: string }) {
+  const meta = iconMeta(id)
+  const href = iconDataUrl(id)
+  if (!meta || !href) return <span className="zone-thumb" />
+  return <img src={href} alt="" className="thumb" />
+}
+
+export function Inspector({
+  plot,
+  selected,
+  onPatch,
+  onPatchMany,
+  onDelete,
+  onDuplicate,
+  onReaim,
+  onPair,
+  onUnpair,
+  onArc,
+  onStage,
+  onTitle,
+  onRiser,
+  onRemoveRiser,
+  onLabel,
+  onDeleteLabel,
+  onAddText,
+}: {
+  plot: Plot
+  selected: string[]
+  onPatch: (id: string, patch: Partial<Placement>) => void
+  onPatchMany: (ids: string[], patch: Partial<Placement>) => void
+  onDelete: () => void
+  onDuplicate: () => void
+  onReaim: (ids: string[] | 'all') => void
+  onPair: () => void
+  onUnpair: () => void
+  onArc: (radius: number, start: number, end: number) => void
+  onStage: (patch: Partial<Plot['stage']>) => void
+  onTitle: (patch: Partial<Plot['title']>) => void
+  onRiser: (id: string, patch: Partial<Plot['stage']['risers'][number]>) => void
+  onRemoveRiser: (id: string) => void
+  onLabel: (id: string, text: string) => void
+  onDeleteLabel: (id: string) => void
+  onAddText: () => void
+}) {
+  const players = plot.placements.filter((p) => selected.includes(p.id))
+  const one = players.length === 1 ? players[0] : undefined
+  const label = plot.labels.find((l) => selected.includes(l.id))
+  const riser = plot.stage.risers.find((r) => selected.includes(r.id))
+  const [radius, setRadius] = useState(14)
+  const [start, setStart] = useState(-55)
+  const [end, setEnd] = useState(-15)
+  return (
+    <aside className="inspector">
+      {one && (
+        <section>
+          <h2>{specOf(plot.specs, one.instrumentId).name}</h2>
+          {one.instrumentId !== 'conductor-unit' && (
+            <label>Section
+              <input value={one.section} onChange={(e) => onPatch(one.id, { section: e.target.value })} list="sections" />
+            </label>
+          )}
+          <label>Rotation
+            <input
+              type="number"
+              step={1}
+              value={Math.round(one.rotation)}
+              onChange={(e) => onPatch(one.id, { rotation: Number(e.target.value), faceConductor: false })}
+            />
+          </label>
+          {one.instrumentId !== 'conductor-unit' && (
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={one.faceConductor}
+                onChange={(e) => onPatch(one.id, { faceConductor: e.target.checked })}
+              />
+              Face the conductor
+            </label>
+          )}
+          <p className="fine">Shift while rotating snaps to 15°. Dragging the handle turns facing off.</p>
+          <div className="row-actions">
+            <button type="button" onClick={() => onReaim([one.id])}>Re-aim</button>
+            {one.standId && <button type="button" onClick={onUnpair}>Unpair stand</button>}
+            <button type="button" onClick={onDuplicate}>Duplicate</button>
+            {one.instrumentId !== 'conductor-unit' && <button type="button" onClick={onDelete}>Delete</button>}
+          </div>
+          {one.instrumentId === 'conductor-unit' && (
+            <p className="fine">Everyone with “Face the conductor” on turns toward this podium. The conductor stays on the plot.</p>
+          )}
+          {one.instrumentId === 'percussion-area' && (
+            <>
+              <label>Width ft<input type="number" step={0.5} value={one.w ?? 18} onChange={(e) => onPatch(one.id, { w: Number(e.target.value) })} /></label>
+              <label>Depth ft<input type="number" step={0.5} value={one.d ?? 12.5} onChange={(e) => onPatch(one.id, { d: Number(e.target.value) })} /></label>
+            </>
+          )}
+        </section>
+      )}
+      {players.length > 1 && (
+        <section>
+          <h2>{players.length} selected</h2>
+          <label>Section
+            <input
+              placeholder="Set section"
+              onBlur={(e) => e.target.value && onPatchMany(players.map((p) => p.id), { section: e.target.value })}
+            />
+          </label>
+          <div className="row-actions">
+            <button type="button" onClick={() => onReaim(players.map((p) => p.id))}>Re-aim</button>
+            <button type="button" onClick={onPair}>Pair into stands</button>
+            <button type="button" onClick={onUnpair}>Unpair</button>
+            <button type="button" onClick={onDuplicate}>Duplicate</button>
+            <button type="button" onClick={onDelete}>Delete</button>
+          </div>
+          <h3>Arrange in an arc</h3>
+          <label>Radius ft <Num value={radius} onChange={setRadius} /></label>
+          <label>From ° <Num value={start} onChange={setStart} step={1} /></label>
+          <label>To ° <Num value={end} onChange={setEnd} step={1} /></label>
+          <button type="button" onClick={() => onArc(radius, start, end)}>Apply arc</button>
+          <p className="fine">0° is straight upstage from the conductor. Negative is stage left.</p>
+        </section>
+      )}
+      {label && (
+        <section>
+          <h2>Label</h2>
+          <label>Text
+            <input value={label.text} onChange={(e) => onLabel(label.id, e.target.value)} />
+          </label>
+          <button type="button" onClick={() => onDeleteLabel(label.id)}>Delete label</button>
+        </section>
+      )}
+      {riser && (
+        <section>
+          <h2>Riser</h2>
+          <label>Name <input value={riser.name} onChange={(e) => onRiser(riser.id, { name: e.target.value })} /></label>
+          <label>Height in <Num value={riser.heightIn} onChange={(n) => onRiser(riser.id, { heightIn: n })} step={1} /></label>
+          <label>X <Num value={round(riser.x)} onChange={(n) => onRiser(riser.id, { x: n })} /></label>
+          <label>Y <Num value={round(riser.y)} onChange={(n) => onRiser(riser.id, { y: n })} /></label>
+          <label>Width <Num value={round(riser.w)} onChange={(n) => onRiser(riser.id, { w: n })} /></label>
+          <label>Depth <Num value={round(riser.d)} onChange={(n) => onRiser(riser.id, { d: n })} /></label>
+          <button type="button" onClick={() => onRemoveRiser(riser.id)}>Remove riser</button>
+        </section>
+      )}
+      <section>
+        <h2>Stage</h2>
+        <div className="unit-row">
+          <button type="button" className={plot.stage.units === 'ft' ? 'on' : ''} onClick={() => onStage({ units: 'ft' })}>Feet</button>
+          <button type="button" className={plot.stage.units === 'm' ? 'on' : ''} onClick={() => onStage({ units: 'm' })}>Meters</button>
+        </div>
+        <label>Width <Num value={show(plot.stage.width, plot.stage.units)} onChange={(n) => onStage({ width: store(n, plot.stage.units), frontWidth: plot.stage.shape === 'rectangle' ? store(n, plot.stage.units) : plot.stage.frontWidth })} /></label>
+        <label>Depth <Num value={show(plot.stage.depth, plot.stage.units)} onChange={(n) => onStage({ depth: store(n, plot.stage.units) })} /></label>
+        <label>Shape
+          <select value={plot.stage.shape} onChange={(e) => onStage({ shape: e.target.value as Plot['stage']['shape'] })}>
+            <option value="rectangle">Rectangle</option>
+            <option value="trapezoid">Trapezoid front</option>
+            <option value="curved">Curved front</option>
+          </select>
+        </label>
+        {plot.stage.shape === 'trapezoid' && (
+          <label>Front width <Num value={show(plot.stage.frontWidth, plot.stage.units)} onChange={(n) => onStage({ frontWidth: store(n, plot.stage.units) })} /></label>
+        )}
+        {plot.stage.shape === 'curved' && (
+          <label>Apron curve <Num value={show(plot.stage.curve, plot.stage.units)} onChange={(n) => onStage({ curve: store(n, plot.stage.units) })} /></label>
+        )}
+        <label>Grid <Num value={show(plot.stage.grid, plot.stage.units)} onChange={(n) => onStage({ grid: Math.max(0.25, store(n, plot.stage.units)) })} /></label>
+        <label className="check">
+          <input type="checkbox" checked={plot.stage.showGrid} onChange={(e) => onStage({ showGrid: e.target.checked })} />
+          Show grid
+        </label>
+        <button type="button" onClick={() => onStage({ risers: [...plot.stage.risers, addRiser(plot).stage.risers.at(-1)!] })}>Add riser</button>
+        <div className="presets">
+          <button type="button" onClick={() => onStage({ width: 40, depth: 30, frontWidth: 40 })}>40×30</button>
+          <button type="button" onClick={() => onStage({ width: 52, depth: 40, frontWidth: 52 })}>52×40</button>
+          <button type="button" onClick={() => onStage({ width: 80, depth: 54, frontWidth: 80 })}>80×54</button>
+        </div>
+      </section>
+      <section>
+        <h2>Title block</h2>
+        <label>Project <input value={plot.title.project} onChange={(e) => onTitle({ project: e.target.value })} /></label>
+        <label>Studio <input value={plot.title.studio} onChange={(e) => onTitle({ studio: e.target.value })} /></label>
+        <label>Date <input type="date" value={plot.title.date} onChange={(e) => onTitle({ date: e.target.value })} /></label>
+        <label>Notes <input value={plot.title.notes} onChange={(e) => onTitle({ notes: e.target.value })} /></label>
+      </section>
+      <section>
+        <h2>On this plot</h2>
+        <ul className="roster">
+          {sectionStats(plot).map((stat) => (
+            <li key={stat.section}>
+              {stat.section} × {stat.count}
+              {stat.showStands ? ` · ${stat.stands} stand${stat.stands === 1 ? '' : 's'}` : ''}
+            </li>
+          ))}
+        </ul>
+        <button type="button" onClick={() => onReaim('all')}>Re-aim everyone</button>
+        <button type="button" onClick={onAddText}>Add text label</button>
+      </section>
+      <datalist id="sections">
+        {['1st Violin', '2nd Violin', 'Viola', 'Cello', 'Bass', 'Flute', 'Oboe', 'Clarinet', 'Bassoon', 'Horn', 'Trumpet', 'Trombone', 'Tuba', 'Harp', 'Piano', 'Celeste', 'Timpani', 'Percussion'].map((s) => (
+          <option key={s} value={s} />
+        ))}
+      </datalist>
+    </aside>
+  )
+}
+
+function Num({ value, onChange, step = 0.5 }: { value: number; onChange: (n: number) => void; step?: number }) {
+  return (
+    <input
+      className="num"
+      type="number"
+      step={step}
+      value={Number.isFinite(value) ? value : 0}
+      onChange={(e) => onChange(Number(e.target.value))}
+    />
+  )
+}
+
+function show(feet: number, unit: Plot['stage']['units']) {
+  return unit === 'm' ? Math.round(feet * 0.3048 * 100) / 100 : Math.round(feet * 100) / 100
+}
+function store(value: number, unit: Plot['stage']['units']) {
+  return unit === 'm' ? value / 0.3048 : value
+}
+function round(n: number) {
+  return Math.round(n * 100) / 100
+}
+
+export function SettingsDialog({
+  plot,
+  defaults,
+  onClose,
+  onPlot,
+  onDefaults,
+  onApplyDefaults,
+}: {
+  plot: Plot
+  defaults: InstrumentSpec[]
+  onClose: () => void
+  onPlot: (specs: InstrumentSpec[]) => void
+  onDefaults: (specs: InstrumentSpec[]) => void
+  onApplyDefaults: () => void
+}) {
+  const [scope, setScope] = useState<'plot' | 'defaults'>('defaults')
+  const specs = scope === 'plot' ? plot.specs : defaults
+  const write = (next: InstrumentSpec[]) => (scope === 'plot' ? onPlot(next) : onDefaults(next))
+  const update = (id: string, patch: Partial<InstrumentSpec>) => {
+    write(specs.map((s) => (s.id === id ? normalizeSpec({ ...s, ...patch }) : s)))
+  }
+  return (
+    <dialog className="sheet" open>
+      <header>
+        <h2>Sizes and spacing</h2>
+        <button type="button" onClick={onClose}>Close</button>
+      </header>
+      <p>
+        These are the factory numbers from the studio spacing table, using the midpoint of each range.
+        Amber and red marks on the plot mean a player is closer than the minimum. Icons keep a real chair
+        width of 2 ft — these numbers are the clearance around them, not a stretch of the drawing.
+      </p>
+      <div className="unit-row">
+        <button type="button" className={scope === 'defaults' ? 'on' : ''} onClick={() => setScope('defaults')}>My defaults</button>
+        <button type="button" className={scope === 'plot' ? 'on' : ''} onClick={() => setScope('plot')}>This plot</button>
+        {scope === 'plot' && <button type="button" onClick={onApplyDefaults}>Copy my defaults onto this plot</button>}
+        <button type="button" onClick={() => write(resetSpecsToFactory(specs))}>Reset all to standard</button>
+      </div>
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Instrument</th>
+              <th>Players / stand</th>
+              <th>Stand ft</th>
+              <th>Side min</th>
+              <th>Side</th>
+              <th>Side max</th>
+              <th>Row min</th>
+              <th>Row</th>
+              <th>Row max</th>
+              <th>Area min</th>
+              <th>Area max</th>
+              <th>Right clear</th>
+              <th>Bell back</th>
+              <th>Bell right</th>
+              <th>Slide</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {specs.map((s) => (
+              <tr key={s.id}>
+                <th>{s.name}</th>
+                <td><Num value={s.playersPerStand} step={1} onChange={(n) => update(s.id, { playersPerStand: n })} /></td>
+                <td><Num value={s.standDistance} onChange={(n) => update(s.id, { standDistance: n })} /></td>
+                <td><Num value={s.width.min} onChange={(n) => update(s.id, { width: { ...s.width, min: n } })} /></td>
+                <td><Num value={s.width.value} onChange={(n) => update(s.id, { width: { ...s.width, value: n } })} /></td>
+                <td><Num value={s.width.max} onChange={(n) => update(s.id, { width: { ...s.width, max: n } })} /></td>
+                <td><Num value={s.depth.min} onChange={(n) => update(s.id, { depth: { ...s.depth, min: n } })} /></td>
+                <td><Num value={s.depth.value} onChange={(n) => update(s.id, { depth: { ...s.depth, value: n } })} /></td>
+                <td><Num value={s.depth.max} onChange={(n) => update(s.id, { depth: { ...s.depth, max: n } })} /></td>
+                <td><Num value={s.area.min} onChange={(n) => update(s.id, { area: { ...s.area, min: n } })} /></td>
+                <td><Num value={s.area.max} onChange={(n) => update(s.id, { area: { ...s.area, max: n } })} /></td>
+                <td><Num value={s.extraRight} onChange={(n) => update(s.id, { extraRight: n })} /></td>
+                <td><Num value={s.bellBack} onChange={(n) => update(s.id, { bellBack: n })} /></td>
+                <td><Num value={s.bellRight} onChange={(n) => update(s.id, { bellRight: n })} /></td>
+                <td><Num value={s.slideFront} onChange={(n) => update(s.id, { slideFront: n })} /></td>
+                <td><button type="button" onClick={() => write(resetSpecsToFactory(specs, s.id))}>Reset</button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="fine">{specs.find((s) => s.id === 'flute')?.notes} {specs.find((s) => s.id === 'horn')?.notes}</p>
+    </dialog>
+  )
+}
+
+export function LibraryDialog({
+  plots,
+  templates,
+  activeId,
+  onOpen,
+  onNew,
+  onDuplicate,
+  onDelete,
+  onTemplate,
+  onSaveTemplate,
+  onDeleteTemplate,
+  onExportJson,
+  onImport,
+  onClose,
+}: {
+  plots: { id: string; name: string }[]
+  templates: UserTemplate[]
+  activeId: string
+  onOpen: (id: string) => void
+  onNew: () => void
+  onDuplicate: () => void
+  onDelete: () => void
+  onTemplate: (id: string) => void
+  onSaveTemplate: (name: string) => void
+  onDeleteTemplate: (id: string) => void
+  onExportJson: (everything: boolean) => void
+  onImport: (file: File) => void
+  onClose: () => void
+}) {
+  const [name, setName] = useState('My template')
+  return (
+    <dialog className="sheet narrow" open>
+      <header>
+        <h2>Plots and templates</h2>
+        <button type="button" onClick={onClose}>Close</button>
+      </header>
+      <div className="row-actions">
+        <button type="button" onClick={onNew}>New empty plot</button>
+        <button type="button" onClick={onDuplicate}>Duplicate</button>
+        <button type="button" onClick={onDelete}>Delete</button>
+      </div>
+      <ul className="roster">
+        {plots.map((p) => (
+          <li key={p.id}>
+            <button type="button" className={p.id === activeId ? 'on' : ''} onClick={() => onOpen(p.id)}>{p.name}</button>
+          </li>
+        ))}
+      </ul>
+      <h3>Start from a template</h3>
+      <ul className="roster">
+        {BUILTIN_TEMPLATES.map((t) => (
+          <li key={t.id}>
+            <button type="button" onClick={() => onTemplate(t.id)}>{t.name}</button>
+            <p className="fine">{t.blurb}</p>
+          </li>
+        ))}
+        {templates.map((t) => (
+          <li key={t.id}>
+            <button type="button" onClick={() => onTemplate(t.id)}>{t.name}</button>
+            <button type="button" onClick={() => onDeleteTemplate(t.id)}>Delete template</button>
+          </li>
+        ))}
+      </ul>
+      <label>Save this plot as a template
+        <input value={name} onChange={(e) => setName(e.target.value)} />
+      </label>
+      <button type="button" onClick={() => onSaveTemplate(name)}>Save template</button>
+      <div className="row-actions">
+        <button type="button" onClick={() => onExportJson(false)}>Export this plot JSON</button>
+        <button type="button" onClick={() => onExportJson(true)}>Export backup JSON</button>
+        <label className="file">
+          Import JSON
+          <input type="file" accept="application/json" onChange={(e) => e.target.files?.[0] && onImport(e.target.files[0])} />
+        </label>
+      </div>
+    </dialog>
+  )
+}
+
+export function AddDialog({
+  specs,
+  initialId,
+  onAdd,
+  onClose,
+}: {
+  specs: InstrumentSpec[]
+  initialId: string
+  onAdd: (instrumentId: string, section: string, count: number, layout: 'row' | 'arc', gap: number) => void
+  onClose: () => void
+}) {
+  const [id, setId] = useState(initialId)
+  const spec = specOf(specs, id)
+  const [section, setSection] = useState(defaultSection(spec))
+  const [count, setCount] = useState(spec.playersPerStand > 1 ? 8 : 3)
+  const [layout, setLayout] = useState<'row' | 'arc'>('row')
+  const [gap, setGap] = useState(spec.width.value + spec.extraRight)
+  return (
+    <dialog className="sheet narrow" open>
+      <header>
+        <h2>Add a section</h2>
+        <button type="button" onClick={onClose}>Close</button>
+      </header>
+      <label>Instrument
+        <select
+          value={id}
+          onChange={(e) => {
+            const next = specOf(specs, e.target.value)
+            setId(next.id)
+            setSection(defaultSection(next))
+            setGap(next.width.value + next.extraRight)
+          }}
+        >
+          {specs.filter((s) => s.id !== 'conductor-unit').map((s) => (
+            <option key={s.id} value={s.id}>{s.name}</option>
+          ))}
+        </select>
+      </label>
+      <label>Section name <input value={section} onChange={(e) => setSection(e.target.value)} /></label>
+      <label>Count <Num value={count} step={1} onChange={setCount} /></label>
+      <label>Layout
+        <select value={layout} onChange={(e) => setLayout(e.target.value as 'row' | 'arc')}>
+          <option value="row">Straight rows</option>
+          <option value="arc">Arc around the conductor</option>
+        </select>
+      </label>
+      <label>Gap ft <Num value={gap} onChange={setGap} /></label>
+      <p className="fine">
+        {spec.playersPerStand > 1
+          ? `${spec.name} uses ${spec.playersPerStand} players per stand. An odd player sits alone.`
+          : 'One player per stand.'}
+      </p>
+      <button
+        type="button"
+        onClick={() => {
+          onAdd(id, section, Math.max(1, Math.round(count)), layout, gap)
+          onClose()
+        }}
+      >
+        Add to stage
+      </button>
+    </dialog>
+  )
+}
+
+export function HelpDialog({ onClose }: { onClose: () => void }) {
+  return (
+    <dialog className="sheet narrow" open>
+      <header>
+        <h2>How to lay out a plot</h2>
+        <button type="button" onClick={onClose}>Close</button>
+      </header>
+      <ul className="help">
+        <li>Drag a player from the palette. They turn to face the conductor.</li>
+        <li>Scroll to pan. Hold Ctrl and scroll to zoom. Space-drag also pans.</li>
+        <li>Arrow keys nudge. Shift nudges by 6 inches.</li>
+        <li>Drag the round handle to rotate. Hold Shift to snap to 15°.</li>
+        <li>Violins, violas, and cellos share a stand in pairs. Add a section to pair them automatically.</li>
+        <li>Spacing zones are the clearance around each player. The drawings stay at real size: every chair is 2 ft wide.</li>
+        <li>Sizes you edit under “My defaults” are used for the next plot. Reset puts the studio table back.</li>
+      </ul>
+    </dialog>
+  )
+}
