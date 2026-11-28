@@ -266,7 +266,89 @@ export function warningsFor(placements: Placement[], specs: InstrumentSpec[]): W
       }
     }
   }
+  const figures = players.map((p) => ({ p, corners: iconCorners(p) }))
+  for (let i = 0; i < figures.length; i++) {
+    for (let j = i + 1; j < figures.length; j++) {
+      if (!drawingsOverlap(figures[i].corners, figures[j].corners)) continue
+      bump(figures[i].p.id, 'red', 'Drawings overlap')
+      bump(figures[j].p.id, 'red', 'Drawings overlap')
+    }
+  }
+  for (const stand of standFootprints(placements, specs)) {
+    for (const figure of figures) {
+      if (stand.owners.has(figure.p.id)) continue
+      if (!drawingsOverlap(stand.corners, figure.corners)) continue
+      bump(figure.p.id, 'red', 'A music stand overlaps this player')
+    }
+  }
   return [...map.entries()].map(([id, info]) => ({ id, ...info }))
+}
+
+/** True when two drawings overlap by more than a hair. */
+function drawingsOverlap(a: Pt[], b: Pt[]): boolean {
+  const pad = 0.2
+  const axes = [...edgeNormals(a), ...edgeNormals(b)]
+  for (const axis of axes) {
+    let a0 = Infinity
+    let a1 = -Infinity
+    let b0 = Infinity
+    let b1 = -Infinity
+    for (const p of a) {
+      const v = p.x * axis.x + p.y * axis.y
+      a0 = Math.min(a0, v)
+      a1 = Math.max(a1, v)
+    }
+    for (const p of b) {
+      const v = p.x * axis.x + p.y * axis.y
+      b0 = Math.min(b0, v)
+      b1 = Math.max(b1, v)
+    }
+    if (a1 < b0 + pad || b1 < a0 + pad) return false
+  }
+  return true
+}
+
+function standFootprints(
+  placements: Placement[],
+  specs: InstrumentSpec[],
+): { corners: Pt[]; owners: Set<string> }[] {
+  const meta = iconMeta('music-stand')
+  if (!meta) return []
+  const box = iconBox(meta)
+  const out: { corners: Pt[]; owners: Set<string> }[] = []
+  const groups = new Map<string, Placement[]>()
+  for (const p of placements) {
+    if (!p.standId) continue
+    const spec = specOf(specs, p.instrumentId)
+    if (!spec.usesStand) continue
+    const list = groups.get(p.standId) ?? []
+    list.push(p)
+    groups.set(p.standId, list)
+  }
+  const push = (x: number, y: number, rotation: number, owners: Set<string>) => {
+    out.push({
+      owners,
+      corners: placedCorners({ x, y }, { x: -box.ax, y: -box.ay, w: box.w, h: box.h }, rotation),
+    })
+  }
+  for (const group of groups.values()) {
+    if (group.length < 2) continue
+    const distance = group.reduce((s, p) => s + specOf(specs, p.instrumentId).standDistance, 0) / group.length
+    const mx = group.reduce((s, p) => s + p.x, 0) / group.length
+    const my = group.reduce((s, p) => s + p.y, 0) / group.length
+    const rotation = meanAngle(group.map((p) => p.rotation))
+    const { front } = axes(rotation)
+    push(mx + front.x * distance, my + front.y * distance, rotation, new Set(group.map((p) => p.id)))
+  }
+  for (const p of placements) {
+    const spec = specOf(specs, p.instrumentId)
+    if (!spec.usesStand || spec.standDistance <= 0) continue
+    const group = p.standId ? groups.get(p.standId) : undefined
+    if (group && group.length >= 2) continue
+    const { front } = axes(p.rotation)
+    push(p.x + front.x * spec.standDistance, p.y + front.y * spec.standDistance, p.rotation, new Set([p.id]))
+  }
+  return out
 }
 
 function worldCorners(p: Placement, spec: InstrumentSpec): Pt[] {
