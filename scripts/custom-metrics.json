@@ -1,0 +1,110 @@
+{
+  "horn": {
+    "vbW": 28.84,
+    "vbH": 54.34,
+    "anchorX": 15.22,
+    "anchorY": 19.42,
+    "scale": "chair",
+    "spanUnits": 24,
+    "spanFeet": 2,
+    "baseRotation": 0,
+    "chairUnits": 24,
+    "shoulderUnits": 17.3
+  },
+  "generic": {
+    "vbW": 27.24,
+    "vbH": 54.34,
+    "anchorX": 13.62,
+    "anchorY": 19.42,
+    "scale": "chair",
+    "spanUnits": 24,
+    "spanFeet": 2,
+    "baseRotation": 0,
+    "chairUnits": 24,
+    "shoulderUnits": 17.3
+  },
+  "harp": {
+    "vbW": 50.84,
+    "vbH": 69.69,
+    "anchorX": 37.22,
+    "anchorY": 19.42,
+    "scale": "chair",
+    "spanUnits": 24,
+    "spanFeet": 2,
+    "baseRotation": 0,
+    "chairUnits": 24,
+    "shoulderUnits": 17.3
+  },
+  "piano": {
+    "vbW": 67.44,
+    "vbH": 168.14,
+    "anchorX": 37.22,
+    "anchorY": 133.22,
+    "scale": "chair",
+    "spanUnits": 24,
+    "spanFeet": 2,
+    "baseRotation": 0,
+    "chairUnits": 24,
+    "shoulderUnits": 17.3
+  },
+  "celeste": {
+    "vbW": 54.44,
+    "vbH": 60.64,
+    "anchorX": 27.22,
+    "anchorY": 19.42,
+    "scale": "chair",
+    "spanUnits": 24,
+    "spanFeet": 2,
+    "baseRotation": 0,
+    "chairUnits": 24,
+    "shoulderUnits": 17.3
+  },
+  "timpani": {
+    "vbW": 103.94,
+    "vbH": 61.04,
+    "anchorX": 53.22,
+    "anchorY": 16.82,
+    "scale": "shoulder",
+    "spanUnits": 17.3,
+    "spanFeet": 1.439,
+    "baseRotation": 0,
+    "chairUnits": 0,
+    "shoulderUnits": 17.3
+  },
+  "music-stand": {
+    "vbW": 22.44,
+    "vbH": 19.79,
+    "anchorX": 11.22,
+    "anchorY": 5.22,
+    "scale": "span",
+    "spanUnits": 20,
+    "spanFeet": 1.6666666666666667,
+    "baseRotation": 0,
+    "chairUnits": 0,
+    "shoulderUnits": 17.3
+  },
+  "conductor-stand": {
+    "vbW": 32.44,
+    "vbH": 27.09,
+    "anchorX": 16.22,
+    "anchorY": 6.22,
+    "scale": "span",
+    "spanUnits": 30,
+    "spanFeet": 2.5,
+    "baseRotation": 0,
+    "chairUnits": 0,
+    "shoulderUnits": 17.3
+  },
+  "podium": {
+    "vbW": 38.44,
+    "vbH": 44.44,
+    "anchorX": 19.22,
+    "anchorY": 22.22,
+    "scale": "span",
+    "spanUnits": 36,
+    "spanFeet": 3,
+    "baseRotation": 0,
+    "chairUnits": 0,
+    "shoulderUnits": 17.3
+  }
+}

@@ -24,6 +24,12 @@ export function iconMeta(id: string): IconMeta | undefined {
   return ICON_META[id]
 }
 
+/** Female violin drawing can stand in for a violin or a viola. */
+export function resolveIconId(instrumentId: string, figure?: string): string {
+  if (figure === 'female' && (instrumentId === 'violin' || instrumentId === 'viola')) return 'violin-female'
+  return instrumentId
+}
+
 export function iconInner(id: string): string | undefined {
   return inners.get(id)
 }

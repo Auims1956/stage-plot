@@ -75,7 +75,7 @@ export default function App() {
         event.preventDefault()
         setSpaceDown(true)
       }
-      const step = event.shiftKey ? (plot.stage.grid || 2) / 4 : store.snap === 'fine' ? (plot.stage.grid || 2) / 4 : store.snap === 'grid' ? plot.stage.grid || 2 : 0.5
+      const step = event.shiftKey || store.snap === 'fine' ? 0.5 : store.snap === 'foot' ? 1 : store.snap === 'grid' ? plot.stage.grid || 2 : 0.5
       const nudge = (dx: number, dy: number) => {
         if (!selected.length) return
         event.preventDefault()
@@ -146,14 +146,20 @@ export default function App() {
     window.setTimeout(() => setToast(''), 2400)
   }
 
+  function placedInstrument(id: string): { instrumentId: string; figure?: 'female' } {
+    if (id === 'violin-female') return { instrumentId: 'violin', figure: 'female' }
+    return { instrumentId: id }
+  }
+
   function smartAdd(id: string) {
+    const placed = placedInstrument(id)
     const conductor = conductorOf(plot.placements)
-    const n = plot.placements.filter((p) => p.instrumentId === id).length
+    const n = plot.placements.filter((p) => p.instrumentId === placed.instrumentId).length
     const angle = ((-48 + (n % 7) * 9) * Math.PI) / 180
-    const radius = 9 + Math.floor(n / 7) * (plot.specs.find((s) => s.id === id)?.depth.value ?? 4)
+    const radius = 9 + Math.floor(n / 7) * (plot.specs.find((s) => s.id === placed.instrumentId)?.depth.value ?? 4)
     const x = (conductor?.x ?? plot.stage.width / 2) + Math.sin(angle) * radius
     const y = (conductor?.y ?? 3) + Math.cos(angle) * radius
-    const next = addPlayer(plot, id, x, y)
+    const next = addPlayer(plot, placed.instrumentId, x, y, undefined, placed.figure)
     const created = next.placements[next.placements.length - 1]
     change(finishGesture(next, [created.id], store.snap === 'off' ? 0 : store.snap === 'fine' ? plot.stage.grid / 4 : plot.stage.grid, store.respectSpacing))
     setSelected([created.id])
@@ -182,7 +188,8 @@ export default function App() {
       const lx = (ev.clientX - rect.left - view.panX) / view.px
       const ly = (ev.clientY - rect.top - view.panY) / view.px
       const world = toWorld(frame, lx, ly)
-      const next = addPlayer(plot, dragging.id, world.x, world.y)
+      const placed = dragging.id === 'violin-female' ? { instrumentId: 'violin' as const, figure: 'female' as const } : { instrumentId: dragging.id }
+      const next = addPlayer(plot, placed.instrumentId, world.x, world.y, undefined, placed.figure)
       const created = next.placements[next.placements.length - 1]
       const step = ev.altKey || store.snap === 'off' ? 0 : store.snap === 'fine' ? plot.stage.grid / 4 : plot.stage.grid
       change(finishGesture(next, [created.id], step, store.respectSpacing && !ev.altKey))

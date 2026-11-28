@@ -6,6 +6,8 @@
  *
  * Run: node scripts/draw-icons.mjs
  */
+console.error('Superseded by scripts/prepare_user_icons.py and scripts/draw_custom.py')
+process.exit(1)
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'

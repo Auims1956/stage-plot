@@ -132,11 +132,13 @@ export function addPlayer(
   x: number,
   y: number,
   section?: string,
+  figure?: 'female',
 ): Plot {
   const spec = specOf(plot.specs, instrumentId)
   const placement: Placement = {
     id: uid(),
     instrumentId,
+    figure,
     x,
     y,
     rotation: 0,

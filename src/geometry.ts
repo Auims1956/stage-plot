@@ -1,5 +1,5 @@
 import type { InstrumentSpec, Placement, Stage, Warning } from './types'
-import { iconBox, iconMeta } from './icons/library'
+import { iconBox, iconMeta, resolveIconId } from './icons/library'
 
 export interface Pt {
   x: number
@@ -281,9 +281,11 @@ function edgeNormals(poly: Pt[]): Pt[] {
 }
 
 export function rotateHandle(p: Placement): Pt {
-  const meta = iconMeta(p.instrumentId)
-  const reach = meta ? iconBox(meta).h - iconBox(meta).ay + 0.7 : 1.6
-  const t = (((p.rotation + (meta?.baseRotation ?? 0)) * Math.PI) / 180)
+  const unit = p.instrumentId === 'conductor-unit'
+  const meta = iconMeta(resolveIconId(p.instrumentId, p.figure))
+  const reach = unit ? 3.4 : meta ? iconBox(meta).h - iconBox(meta).ay + 0.7 : 1.6
+  const spin = unit ? p.rotation + 180 : p.rotation + (meta?.baseRotation ?? 0)
+  const t = (spin * Math.PI) / 180
   const screenX = -reach * Math.sin(t)
   const screenY = reach * Math.cos(t)
   return { x: p.x + screenX, y: p.y - screenY }
@@ -294,7 +296,18 @@ export function pointInRotatedIcon(
   py: number,
   placement: Placement,
 ): boolean {
-  const meta = iconMeta(placement.instrumentId)
+  const meta = iconMeta(resolveIconId(placement.instrumentId, placement.figure))
+  if (placement.instrumentId === 'conductor-unit') {
+    const box = { w: 4.2, h: 9.2, ax: 2.1, ay: 6.5 }
+    const t = ((placement.rotation + 180) * Math.PI) / 180
+    const dx = px - placement.x
+    const dy = py - placement.y
+    const screenX = dx
+    const screenY = -dy
+    const lx = screenX * Math.cos(t) + screenY * Math.sin(t)
+    const ly = -screenX * Math.sin(t) + screenY * Math.cos(t)
+    return lx >= -box.ax && lx <= box.w - box.ax && ly >= -box.ay && ly <= box.h - box.ay
+  }
   if (!meta) {
     const dx = px - placement.x
     const dy = py - placement.y

@@ -47,8 +47,8 @@ export function Toolbar({
   canRedo: boolean
   onUndo: () => void
   onRedo: () => void
-  snap: 'off' | 'grid' | 'fine'
-  onSnap: (snap: 'off' | 'grid' | 'fine') => void
+  snap: 'off' | 'grid' | 'foot' | 'fine'
+  onSnap: (snap: 'off' | 'grid' | 'foot' | 'fine') => void
   showSpacing: boolean
   onSpacing: () => void
   showLabels: boolean
@@ -73,9 +73,10 @@ export function Toolbar({
         <button type="button" onClick={onRedo} disabled={!canRedo} title="Redo">Redo</button>
         <label className="inline">
           Snap
-          <select value={snap} onChange={(e) => onSnap(e.target.value as 'off' | 'grid' | 'fine')}>
+          <select value={snap} onChange={(e) => onSnap(e.target.value as 'off' | 'grid' | 'foot' | 'fine')}>
             <option value="off">Off</option>
-            <option value="grid">2 ft grid</option>
+            <option value="grid">2 ft</option>
+            <option value="foot">1 ft</option>
             <option value="fine">6 in</option>
           </select>
         </label>
@@ -200,6 +201,17 @@ export function Inspector({
               onChange={(e) => onPatch(one.id, { rotation: Number(e.target.value), faceConductor: false })}
             />
           </label>
+          {(one.instrumentId === 'violin' || one.instrumentId === 'viola') && (
+            <label>Figure
+              <select
+                value={one.figure === 'female' ? 'female' : 'standard'}
+                onChange={(e) => onPatch(one.id, { figure: e.target.value === 'female' ? 'female' : undefined })}
+              >
+                <option value="standard">Standard</option>
+                <option value="female">Female violin</option>
+              </select>
+            </label>
+          )}
           {one.instrumentId !== 'conductor-unit' && (
             <label className="check">
               <input

@@ -1,4 +1,4 @@
-import { iconBox, iconDataUrl, iconMeta } from '../icons/library'
+import { iconBox, iconDataUrl, iconMeta, resolveIconId } from '../icons/library'
 import {
   axes,
   blockZone,
@@ -199,8 +199,10 @@ export function PlotContent({
         <g key={p.id}>
           {p.instrumentId === 'percussion-area' ? (
             <PercussionArea placement={p} frame={frame} />
+          ) : p.instrumentId === 'conductor-unit' ? (
+            <ConductorUnit x={p.x} y={p.y} rotation={p.rotation} frame={frame} />
           ) : (
-            <Figure id={p.instrumentId} x={p.x} y={p.y} rotation={p.rotation} frame={frame} />
+            <Figure id={resolveIconId(p.instrumentId, p.figure)} x={p.x} y={p.y} rotation={p.rotation} frame={frame} />
           )}
           {(selectedSet.has(p.id) || warn.has(p.id)) && (
             <SelectionChrome placement={p} frame={frame} level={warn.get(p.id)} selected={selectedSet.has(p.id)} />
@@ -305,6 +307,26 @@ function TitleStrip({ plot, frame }: { plot: Plot; frame: Frame }) {
   )
 }
 
+function ConductorUnit({ x, y, rotation, frame }: { x: number; y: number; rotation: number; frame: Frame }) {
+  const figure = iconMeta('conductor')
+  const stand = iconMeta('conductor-stand')
+  const href = iconDataUrl('conductor')
+  const standHref = iconDataUrl('conductor-stand')
+  if (!figure || !stand || !href || !standHref) return null
+  const box = iconBox(figure)
+  const desk = iconBox(stand)
+  const loc = toLocal(frame, x, y)
+  const foot = box.h - box.ay
+  return (
+    <g transform={`translate(${loc.x} ${loc.y}) rotate(${rotation + 180})`}>
+      <rect x={-1.6} y={foot - 2.4} width={3.2} height={3.5} rx={0.08} fill="none" stroke="#161616" strokeWidth={0.045} />
+      <rect x={-1.35} y={foot - 2.15} width={2.7} height={3.05} rx={0.05} fill="none" stroke="#161616" strokeWidth={0.03} />
+      <image href={href} x={-box.ax} y={-box.ay} width={box.w} height={box.h} />
+      <image href={standHref} x={-desk.w / 2} y={-box.ay - desk.h - 0.15} width={desk.w} height={desk.h} />
+    </g>
+  )
+}
+
 function PercussionArea({ placement, frame }: { placement: Placement; frame: Frame }) {
   const specW = placement.w ?? 18
   const specD = placement.d ?? 12.5
@@ -339,15 +361,17 @@ function SelectionChrome({
   level?: 'amber' | 'red'
   selected: boolean
 }) {
-  const meta = iconMeta(placement.instrumentId)
-  const box = meta ? iconBox(meta) : { w: 2, h: 3, ax: 1, ay: 1 }
+  const unit = placement.instrumentId === 'conductor-unit'
+  const meta = iconMeta(unit ? 'conductor' : resolveIconId(placement.instrumentId, placement.figure))
+  const box = unit ? { w: 4.2, h: 9.2, ax: 2.1, ay: 6.5 } : meta ? iconBox(meta) : { w: 2, h: 3, ax: 1, ay: 1 }
   const loc = toLocal(frame, placement.x, placement.y)
   const color = level === 'red' ? '#b91c1c' : level === 'amber' ? '#c2410c' : '#8d5a32'
   const handle = rotateHandle(placement)
   const hloc = toLocal(frame, handle.x, handle.y)
+  const spin = unit ? placement.rotation + 180 : placement.rotation + (meta?.baseRotation ?? 0)
   return (
     <g>
-      <g transform={`translate(${loc.x} ${loc.y}) rotate(${placement.rotation + (meta?.baseRotation ?? 0)})`}>
+      <g transform={`translate(${loc.x} ${loc.y}) rotate(${spin})`}>
         <rect
           x={-box.ax - 0.12}
           y={-box.ay - 0.12}

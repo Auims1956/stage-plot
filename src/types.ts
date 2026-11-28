@@ -1,6 +1,6 @@
 export type Unit = 'ft' | 'm'
 export type StageShape = 'rectangle' | 'trapezoid' | 'curved'
-export type SnapMode = 'off' | 'grid' | 'fine'
+export type SnapMode = 'off' | 'grid' | 'foot' | 'fine'
 export type Category = 'strings' | 'woodwinds' | 'brass' | 'percussion' | 'keyboards' | 'other'
 export type SpaceMode = 'row' | 'block' | 'none'
 
@@ -42,6 +42,8 @@ export interface Placement {
   faceConductor: boolean
   section: string
   standId: string | null
+  /** Alternate drawing. Female violin art can be used for violin or viola. */
+  figure?: 'female'
   /** Optional size for the percussion area zone. */
   w?: number
   d?: number

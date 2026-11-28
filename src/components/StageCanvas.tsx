@@ -99,7 +99,7 @@ export function StageCanvas({
   const drag = useRef<Drag | null>(null)
   const [marquee, setMarquee] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
   const frame = stageFrame(plot.stage)
-  const step = snapMode === 'grid' ? plot.stage.grid || 2 : snapMode === 'fine' ? (plot.stage.grid || 2) / 4 : 0
+  const step = snapMode === 'grid' ? plot.stage.grid || 2 : snapMode === 'foot' ? 1 : snapMode === 'fine' ? 0.5 : 0
 
   function worldFromEvent(event: { clientX: number; clientY: number }) {
     const rect = svgRef.current!.getBoundingClientRect()

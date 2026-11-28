@@ -1,6 +1,14 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34.7 30.7" fill="none" stroke="#161616" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
-  <g fill="none" stroke="#161616" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" transform="translate(17.35 2.35)">
-    <rect x="-15" y="0" width="30" height="9" rx="0.6"/><line x1="-14.2" y1="1.15" x2="14.2" y2="1.15"/><line x1="0" y1="8.8" x2="0" y2="16"/><line x1="0" y1="14" x2="-12.6" y2="25"/><line x1="0" y1="14" x2="12.6" y2="25"/><line x1="0" y1="15" x2="0" y2="26"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32.44 27.09" fill="none" stroke="#161616" stroke-width="0.42" stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(16.22 1.22)">
+<rect x="-15" y="0" width="30" height="10" rx="0.5"/>
+<line x1="-14.3" y1="1.15" x2="14.3" y2="1.15"/>
+<line x1="-14.1" y1="9.3" x2="14.1" y2="9.3"/>
+<circle cx="0" cy="5.5" r="0.85"/>
+<line x1="0" y1="5.5" x2="-2.4" y2="24.1"/>
+<circle cx="-2.4" cy="24.1" r="0.55"/>
+<line x1="0" y1="5.5" x2="2.4" y2="24.1"/>
+<circle cx="2.4" cy="24.1" r="0.55"/>
+<line x1="0" y1="5.5" x2="0" y2="17"/>
+<circle cx="0" cy="17" r="0.55"/>
+</g>
 </svg>

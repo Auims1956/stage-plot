@@ -11,6 +11,8 @@ npm run dev
 
 Open http://127.0.0.1:4737
 
+To open the plotter on a Windows PC with no install, use `release/stage-plot.html`. Double-click it. It runs from the file itself. Plots stay in that browser’s local storage. Rebuild it with `npm run build`.
+
 `npm run build` typechecks and writes a static site to `dist/`. There is no server to deploy beyond hosting those files.
 
 ## What you can do
