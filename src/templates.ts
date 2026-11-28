@@ -60,21 +60,6 @@ interface Row {
   centerDeg: number
 }
 
-const FRONT = new Set(['1st Violin', 'Cello'])
-const BACK = new Set([
-  '2nd Violin',
-  'Viola',
-  'Flute',
-  'Oboe',
-  'Clarinet',
-  'Bassoon',
-  'Horn',
-  'Trumpet',
-  'Trombone',
-  'Tuba',
-  'Timpani',
-])
-
 function boundsOf(plot: Plot): { minX: number; maxX: number; minY: number; maxY: number } {
   let minX = Infinity
   let maxX = -Infinity
@@ -97,15 +82,19 @@ function boundsOf(plot: Plot): { minX: number; maxX: number; minY: number; maxY:
   return { minX, maxX, minY, maxY }
 }
 
-/** Translate a conductor-at-origin plot so the podium sits on the apron and the stage contains every icon and label. */
+/**
+ * Conductor stays at the bottom middle. The stage is the drawing's footprint
+ * plus a small apron, with no riser or other shaded zone.
+ */
 function fitStage(plot: Plot): Plot {
   const b = boundsOf(plot)
-  const margin = 2.5
-  const width = Math.max(36, Math.ceil((b.maxX - b.minX + margin * 2) / 2) * 2)
-  const front = 2
-  const depth = Math.max(28, Math.ceil((b.maxY - b.minY + front + margin) / 2) * 2)
-  const dx = margin - b.minX
-  const dy = front - b.minY
+  const margin = 2
+  const apron = 2.5
+  const half = Math.max(-b.minX + margin, b.maxX + margin, 18)
+  const width = 2 * Math.ceil(half)
+  const dx = width / 2
+  const dy = apron - b.minY
+  const depth = 2 * Math.ceil((b.maxY + dy + margin) / 2)
   const stage: Stage = {
     width,
     depth,
@@ -117,58 +106,12 @@ function fitStage(plot: Plot): Plot {
     showGrid: true,
     risers: [],
   }
-  const moved: Plot = {
+  return {
     ...plot,
     stage,
     placements: plot.placements.map((p) => ({ ...p, x: p.x + dx, y: p.y + dy })),
-    labels: plot.labels.map((l) => ({ ...l, x: l.x + dx, y: l.y + dy })),
+    labels: [],
   }
-  const frontRow = moved.placements.filter((p) => FRONT.has(p.section))
-  const backRow = moved.placements.filter((p) => BACK.has(p.section))
-  if (frontRow.length && backRow.length) {
-    // Seat positions, not the whole drawing: feet and stands may overhang the riser lip.
-    const frontBack = Math.max(...frontRow.map((p) => p.y))
-    const backFront = Math.min(...backRow.map((p) => p.y))
-    if (backFront > frontBack + 0.6) {
-      const edge = Math.round(((frontBack + backFront) / 2) * 2) / 2
-      const y = Math.min(Math.max(edge, 8), depth - 8)
-      let x1 = 3
-      let x2 = width - 3
-      for (const p of moved.placements) {
-        if (!p.section || FRONT.has(p.section) || BACK.has(p.section)) continue
-        const box = iconCorners(p, moved.specs).reduce(
-          (acc, c) => ({
-            minX: Math.min(acc.minX, c.x),
-            maxX: Math.max(acc.maxX, c.x),
-            minY: Math.min(acc.minY, c.y),
-            maxY: Math.max(acc.maxY, c.y),
-          }),
-          { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity },
-        )
-        if (box.minY < y - 0.4 && box.maxY > y + 0.4) {
-          if (box.minX > width / 2) x2 = Math.min(x2, box.minX - 1)
-          else x1 = Math.max(x1, box.maxX + 1)
-        }
-      }
-      if (x2 - x1 > 12) {
-        moved.stage = {
-          ...moved.stage,
-          risers: [
-            {
-              id: uid(),
-              name: 'Riser',
-              x: x1,
-              y,
-              w: x2 - x1,
-              d: Math.max(6, depth - y - 2),
-              heightIn: 8,
-            },
-          ],
-        }
-      }
-    }
-  }
-  return moved
 }
 
 function drawingBox(id: string): { w: number; front: number; back: number } {
@@ -182,15 +125,18 @@ function playerGaps(id: string, count: number, perStand: number): number[] {
   const player = deskPlayer(id)
   if (player) {
     // Desk anchors are midpoints. Seats sit (chair + 2) / 2 to either side, so neighboring desks need that plus the drawing.
+    const spec = FACTORY_SPECS.find((s) => s.id === player)
     const internal = chairWidthFeet(player) + 2
     const drawn = drawingBox(player).w
-    const gap = internal + drawn + 1.25
+    // Neighboring desks: Alan's side spacing, or the drawing width when the art is wider than the table.
+    const side = Math.max(spec?.width.value ?? 2.75, drawn + 1.7)
+    const gap = internal + side
     return Array.from({ length: Math.max(0, count - 1) }, () => gap)
   }
   const spec = FACTORY_SPECS.find((s) => s.id === id)
   const studio = (spec?.width.value ?? 3) + (spec?.extraRight ?? 0)
-  const tight = Math.max(drawingBox(id).w + 1.15, studio)
-  const loose = tight + 1.1
+  const tight = Math.max(drawingBox(id).w + 0.45, studio)
+  const loose = tight + 0.8
   const gaps: number[] = []
   for (let i = 0; i < count - 1; i++) {
     const withinPair = perStand > 1 && i % perStand < perStand - 1
@@ -245,96 +191,128 @@ export interface BuiltInTemplate {
   build: (specs: InstrumentSpec[]) => Plot
 }
 
-const standMeta = iconMeta('music-stand')
-const standBeyond = standMeta ? iconBox(standMeta).ay : 0.85
+/**
+ * Seating chart, conductor at the origin looking upstage.
+ * Negative degrees are stage left. Radii are seat-to-conductor distance.
+ * Each step is Alan's row spacing, opened up only where the stand and the
+ * drawing in front of it need the room.
+ */
+const r1 = 30
+const r2 = 40
+const rWind = 50
+const rWind2 = 60
+const rBack = 69
+const rPerc = 80
 
-function backReach(id: string): number {
-  return drawingBox(deskPlayer(id) ?? id).back
+function arc(instrumentId: string, section: string, count: number, radius: number, centerDeg: number): Row {
+  return { instrumentId, section, count, perStand: 1, radius, centerDeg }
 }
 
-function forwardReach(id: string): number {
-  const player = deskPlayer(id) ?? id
-  const box = drawingBox(player)
-  if (player === 'harp' || player === 'piano') return box.front
-  return box.front + 2 + standBeyond
+function spanDeg(id: string, count: number, radius: number): number {
+  const gaps = playerGaps(id, count, 1)
+  const rad = gaps.reduce((sum, gap) => sum + 2 * Math.asin(Math.min(0.99, gap / (2 * radius))), 0)
+  return (rad * 180) / Math.PI
 }
 
-/** Next arc, far enough that the outer stand clears the inner chair back. */
-function behind(innerR: number, innerId: string, outerId: string): number {
-  return innerR + backReach(innerId) + forwardReach(outerId) + 1.35
+/** Degrees past the end anchor taken by the drawing, including a desk's outer chair. */
+function overhangDeg(id: string, radius: number): number {
+  const player = deskPlayer(id)
+  const drawn = drawingBox(player ?? id).w / 2
+  const outerChair = player ? (chairWidthFeet(player) + 2) / 2 : 0
+  return ((outerChair + drawn + 0.45) / radius) * (180 / Math.PI)
 }
 
-const front = 20
-const vnBack = behind(front, 'violin-desk', 'violin-desk')
-const vcBack = behind(front, 'cello-desk', 'cello-desk')
-const bass = behind(vcBack, 'cello-desk', 'string-bass')
-const bassBack = behind(bass, 'string-bass', 'string-bass')
-const seconds = behind(vnBack, 'violin-desk', 'violin-desk')
-const secondsBack = behind(seconds, 'violin-desk', 'violin-desk')
-const viola = Math.max(seconds, behind(vcBack, 'cello-desk', 'viola-desk'))
-const violaBack = behind(viola, 'viola-desk', 'viola-desk')
-const winds = behind(Math.max(secondsBack, violaBack, bassBack), 'viola-desk', 'flute')
-const winds2 = behind(winds, 'flute', 'clarinet')
-const horns = behind(winds2, 'clarinet', 'horn')
-const brass = behind(Math.max(vcBack, bass), 'string-bass', 'trumpet')
-const brass2 = behind(brass, 'trumpet', 'trombone')
-const brass3 = behind(brass2, 'trombone', 'tuba')
-const harpR = behind(violaBack, 'viola-desk', 'harp')
-const pianoR = behind(bass, 'string-bass', 'piano')
-const drums = behind(Math.max(horns, brass3, pianoR + 8), 'horn', 'timpani')
+/**
+ * Lay groups left to right on one arc. `startDeg` is the left edge of the first drawing.
+ * Returns the rows and the degree where the next group could start.
+ */
+function rank(
+  radius: number,
+  groups: { id: string; section: string; count: number }[],
+  startDeg: number,
+): { rows: Row[]; endDeg: number } {
+  const rows: Row[] = []
+  let cursor = startDeg
+  for (const group of groups) {
+    const span = spanDeg(group.id, group.count, radius)
+    const hang = overhangDeg(group.id, radius)
+    const center = cursor + hang + span / 2
+    rows.push(arc(group.id, group.section, group.count, radius, center))
+    cursor += hang + span + hang + 1.5
+  }
+  return { rows, endDeg: cursor }
+}
+
+function stringRows(): Row[] {
+  const frontLeft = rank(r1, [{ id: 'violin-desk', section: '1st Violin', count: 3 }], -52)
+  const frontRight = rank(r1, [{ id: 'cello-desk', section: 'Cello', count: 3 }], 12)
+  const behind = rank(
+    r2,
+    [
+      { id: 'violin-desk', section: '1st Violin', count: 2 },
+      { id: 'violin-desk', section: '2nd Violin', count: 4 },
+      { id: 'viola-desk', section: 'Viola', count: 3 },
+    ],
+    -50,
+  )
+  const basses = rank(r2 + 12, [{ id: 'string-bass', section: 'Bass', count: 4 }], 42)
+  return [...frontLeft.rows, ...frontRight.rows, ...behind.rows, ...basses.rows]
+}
+
+function chamberStringRows(): Row[] {
+  const frontLeft = rank(r1, [{ id: 'violin-desk', section: '1st Violin', count: 2 }], -48)
+  const frontRight = rank(r1, [{ id: 'cello-desk', section: 'Cello', count: 2 }], 14)
+  const behind = rank(
+    r2,
+    [
+      { id: 'violin-desk', section: '1st Violin', count: 2 },
+      { id: 'violin-desk', section: '2nd Violin', count: 3 },
+      { id: 'viola-desk', section: 'Viola', count: 2 },
+    ],
+    -48,
+  )
+  const basses = rank(r2 + 12, [{ id: 'string-bass', section: 'Bass', count: 2 }], 40)
+  return [...frontLeft.rows, ...frontRight.rows, ...behind.rows, ...basses.rows]
+}
 
 export const BUILTIN_TEMPLATES: BuiltInTemplate[] = [
   {
     id: 'strings-10-8-6-6-4',
     name: 'Standard strings 10-8-6-6-4',
-    blurb: '1st and 2nd violins, violas, cellos, and basses on arcs around the conductor.',
-    build: (specs) =>
-      plotFrom(
-        'Standard strings 10-8-6-6-4',
-        [
-          { instrumentId: 'violin-desk', section: '1st Violin', count: 3, perStand: 1, radius: front, centerDeg: -42 },
-          { instrumentId: 'violin-desk', section: '1st Violin', count: 2, perStand: 1, radius: vnBack, centerDeg: -42 },
-          { instrumentId: 'cello-desk', section: 'Cello', count: 2, perStand: 1, radius: front, centerDeg: 36 },
-          { instrumentId: 'cello-desk', section: 'Cello', count: 1, perStand: 1, radius: vcBack, centerDeg: 36 },
-          { instrumentId: 'string-bass', section: 'Bass', count: 2, perStand: 1, radius: bass, centerDeg: 58 },
-          { instrumentId: 'string-bass', section: 'Bass', count: 2, perStand: 1, radius: bassBack, centerDeg: 58 },
-          { instrumentId: 'violin-desk', section: '2nd Violin', count: 2, perStand: 1, radius: seconds, centerDeg: -34 },
-          { instrumentId: 'violin-desk', section: '2nd Violin', count: 2, perStand: 1, radius: secondsBack, centerDeg: -34 },
-          { instrumentId: 'viola-desk', section: 'Viola', count: 2, perStand: 1, radius: viola, centerDeg: 6 },
-          { instrumentId: 'viola-desk', section: 'Viola', count: 1, perStand: 1, radius: violaBack, centerDeg: 6 },
-        ],
-        specs,
-      ),
+    blurb: '1st violins left, 2nds and violas center, cellos right, basses behind the cellos.',
+    build: (specs) => plotFrom('Standard strings 10-8-6-6-4', stringRows(), specs),
   },
   {
     id: 'full-orchestra',
     name: 'Full orchestra',
-    blurb: 'Strings, woodwinds, horns, brass, harp, piano, and timpani on concentric arcs.',
+    blurb: 'Strings in front, winds in two center rows, horns left and brass right, percussion across the back. Harp and piano sit at the left.',
     build: (specs) =>
       plotFrom(
         'Full orchestra',
         [
-          { instrumentId: 'violin-desk', section: '1st Violin', count: 3, perStand: 1, radius: front, centerDeg: -42 },
-          { instrumentId: 'violin-desk', section: '1st Violin', count: 2, perStand: 1, radius: vnBack, centerDeg: -42 },
-          { instrumentId: 'cello-desk', section: 'Cello', count: 2, perStand: 1, radius: front, centerDeg: 36 },
-          { instrumentId: 'cello-desk', section: 'Cello', count: 1, perStand: 1, radius: vcBack, centerDeg: 36 },
-          { instrumentId: 'string-bass', section: 'Bass', count: 2, perStand: 1, radius: bass, centerDeg: 62 },
-          { instrumentId: 'string-bass', section: 'Bass', count: 2, perStand: 1, radius: bassBack, centerDeg: 62 },
-          { instrumentId: 'violin-desk', section: '2nd Violin', count: 2, perStand: 1, radius: seconds, centerDeg: -34 },
-          { instrumentId: 'violin-desk', section: '2nd Violin', count: 2, perStand: 1, radius: secondsBack, centerDeg: -34 },
-          { instrumentId: 'viola-desk', section: 'Viola', count: 2, perStand: 1, radius: viola, centerDeg: 4 },
-          { instrumentId: 'viola-desk', section: 'Viola', count: 1, perStand: 1, radius: violaBack, centerDeg: 4 },
-          { instrumentId: 'harp', section: 'Harp', count: 1, perStand: 1, radius: harpR, centerDeg: 18 },
-          { instrumentId: 'flute', section: 'Flute', count: 3, perStand: 1, radius: winds, centerDeg: -28 },
-          { instrumentId: 'oboe', section: 'Oboe', count: 2, perStand: 1, radius: winds, centerDeg: -8 },
-          { instrumentId: 'clarinet', section: 'Clarinet', count: 3, perStand: 1, radius: winds2, centerDeg: -26 },
-          { instrumentId: 'bassoon', section: 'Bassoon', count: 3, perStand: 1, radius: winds2, centerDeg: -6 },
-          { instrumentId: 'horn', section: 'Horn', count: 5, perStand: 1, radius: horns, centerDeg: -16 },
-          { instrumentId: 'trumpet', section: 'Trumpet', count: 3, perStand: 1, radius: brass, centerDeg: 36 },
-          { instrumentId: 'trombone', section: 'Trombone', count: 3, perStand: 1, radius: brass2, centerDeg: 34 },
-          { instrumentId: 'tuba', section: 'Tuba', count: 1, perStand: 1, radius: brass3, centerDeg: 48 },
-          { instrumentId: 'piano', section: 'Piano', count: 1, perStand: 1, radius: pianoR, centerDeg: 82 },
-          { instrumentId: 'timpani', section: 'Timpani', count: 1, perStand: 1, radius: drums, centerDeg: 18 },
+          ...stringRows(),
+          ...rank(rWind, [
+            { id: 'flute', section: 'Flute', count: 3 },
+            { id: 'oboe', section: 'Oboe', count: 2 },
+          ], -22).rows,
+          ...rank(rWind2, [
+            { id: 'clarinet', section: 'Clarinet', count: 3 },
+            { id: 'bassoon', section: 'Bassoon', count: 3 },
+          ], -24).rows,
+          ...rank(rBack, [{ id: 'horn', section: 'Horn', count: 5 }], -48).rows,
+          ...rank(rBack, [
+            { id: 'trumpet', section: 'Trumpet', count: 3 },
+            { id: 'trombone', section: 'Trombone', count: 3 },
+            { id: 'tuba', section: 'Tuba', count: 1 },
+          ], 6).rows,
+          ...rank(rPerc, [
+            { id: 'cymbals', section: 'Percussion', count: 1 },
+            { id: 'snare-drum', section: 'Percussion', count: 1 },
+            { id: 'timpani', section: 'Timpani', count: 1 },
+            { id: 'bass-drum', section: 'Percussion', count: 1 },
+          ], -16).rows,
+          arc('harp', 'Harp', 1, 36, -60),
+          arc('piano', 'Piano', 1, 54, -56),
         ],
         specs,
       ),
@@ -342,23 +320,21 @@ export const BUILTIN_TEMPLATES: BuiltInTemplate[] = [
   {
     id: 'chamber',
     name: 'Chamber orchestra',
-    blurb: 'Strings 8-6-4-4-2 with double winds and two horns.',
+    blurb: 'Strings 8-6-4-4-2 with double winds and two horns, on the same arcs as the full orchestra.',
     build: (specs) =>
       plotFrom(
         'Chamber orchestra',
         [
-          { instrumentId: 'violin-desk', section: '1st Violin', count: 2, perStand: 1, radius: front, centerDeg: -40 },
-          { instrumentId: 'violin-desk', section: '1st Violin', count: 2, perStand: 1, radius: vnBack, centerDeg: -40 },
-          { instrumentId: 'cello-desk', section: 'Cello', count: 2, perStand: 1, radius: front, centerDeg: 34 },
-          { instrumentId: 'string-bass', section: 'Bass', count: 2, perStand: 1, radius: bass, centerDeg: 62 },
-          { instrumentId: 'violin-desk', section: '2nd Violin', count: 2, perStand: 1, radius: seconds, centerDeg: -34 },
-          { instrumentId: 'violin-desk', section: '2nd Violin', count: 1, perStand: 1, radius: secondsBack, centerDeg: -34 },
-          { instrumentId: 'viola-desk', section: 'Viola', count: 2, perStand: 1, radius: viola, centerDeg: 8 },
-          { instrumentId: 'flute', section: 'Flute', count: 2, perStand: 1, radius: winds, centerDeg: -26 },
-          { instrumentId: 'oboe', section: 'Oboe', count: 2, perStand: 1, radius: winds, centerDeg: -6 },
-          { instrumentId: 'clarinet', section: 'Clarinet', count: 2, perStand: 1, radius: winds2, centerDeg: -24 },
-          { instrumentId: 'bassoon', section: 'Bassoon', count: 2, perStand: 1, radius: winds2, centerDeg: -4 },
-          { instrumentId: 'horn', section: 'Horn', count: 2, perStand: 1, radius: horns, centerDeg: -14 },
+          ...chamberStringRows(),
+          ...rank(rWind, [
+            { id: 'flute', section: 'Flute', count: 2 },
+            { id: 'oboe', section: 'Oboe', count: 2 },
+          ], -18).rows,
+          ...rank(rWind2, [
+            { id: 'clarinet', section: 'Clarinet', count: 2 },
+            { id: 'bassoon', section: 'Bassoon', count: 2 },
+          ], -18).rows,
+          ...rank(rBack, [{ id: 'horn', section: 'Horn', count: 2 }], -28).rows,
         ],
         specs,
       ),
