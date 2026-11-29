@@ -1,4 +1,4 @@
-import { deskMembers, deskParts, isDesk, playerStand } from './desks'
+import { chairWidthFeet, deskMembers, deskParts, isDesk, playerStand } from './desks'
 import type { InstrumentSpec, Placement, Stage, Warning } from './types'
 import { iconBox, iconMeta, resolveIconId } from './icons/library'
 
@@ -208,6 +208,46 @@ export function iconParts(p: Placement, specs?: InstrumentSpec[]): Pt[][] {
   return [body, standCorners]
 }
 
+/** Chair and music stand only. Bows and bells can cross when the spacing table is tighter than the drawing. */
+export function clearanceParts(p: Placement, specs?: InstrumentSpec[]): Pt[][] {
+  if (isDesk(p.instrumentId)) {
+    const parts = deskParts(p, specs)
+    if (!parts) return iconParts(p, specs)
+    return [
+      ...deskMembers(p, specs).flatMap((member) =>
+        clearanceParts({ ...p, instrumentId: parts.player, x: member.x, y: member.y, noStand: true }, specs),
+      ),
+      ...clearanceParts(
+        { ...p, instrumentId: 'music-stand', x: parts.stand.x, y: parts.stand.y, noStand: true },
+        specs,
+      ),
+    ]
+  }
+  if (p.instrumentId === 'music-stand') return iconParts(p, specs)
+  const meta = drawnMeta(p)
+  if (!meta) return iconParts(p, specs)
+  const box = iconBox(meta)
+  const chairW = Math.min(box.w, Math.max(1.5, chairWidthFeet(p.instrumentId)))
+  const chairD = Math.min(2.15, box.h * 0.55)
+  const chair = placedCorners(
+    p,
+    { x: -chairW / 2, y: -box.ay, w: chairW, h: chairD },
+    p.rotation + meta.baseRotation,
+  )
+  const pose = playerStand(p, specs)
+  const stand = pose ? iconMeta('music-stand') : undefined
+  if (!pose || !stand) return [chair]
+  const sbox = iconBox(stand)
+  return [
+    chair,
+    placedCorners(
+      { x: pose.x, y: pose.y },
+      { x: -sbox.ax, y: -sbox.ay, w: sbox.w, h: sbox.h },
+      p.rotation + stand.baseRotation,
+    ),
+  ]
+}
+
 function partsOverlap(a: Pt[][], b: Pt[][]): boolean {
   for (const pa of a) for (const pb of b) if (drawingsOverlap(pa, pb)) return true
   return false
@@ -341,13 +381,13 @@ export function warningsFor(placements: Placement[], specs: InstrumentSpec[]): W
       }
     }
   }
-  const figures = players.map((p) => ({ p, parts: iconParts(p, specs) }))
+  const figures = players.map((p) => ({ p, parts: clearanceParts(p, specs) }))
   for (let i = 0; i < figures.length; i++) {
     for (let j = i + 1; j < figures.length; j++) {
       if (figures[i].p.id === figures[j].p.id) continue
       if (!partsOverlap(figures[i].parts, figures[j].parts)) continue
-      bump(figures[i].p.id, 'red', 'Drawings overlap')
-      bump(figures[j].p.id, 'red', 'Drawings overlap')
+      bump(figures[i].p.id, 'red', 'Chairs or stands overlap')
+      bump(figures[j].p.id, 'red', 'Chairs or stands overlap')
     }
   }
   for (const stand of standFootprints(placements, specs)) {

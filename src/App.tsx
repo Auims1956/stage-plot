@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { fixSpacing } from './fixSpacing'
 import { stageFrame, toWorld } from './geometry'
 import { conductorOf } from './geometry'
 import {
@@ -7,7 +8,6 @@ import {
   arrangeArc,
   deletePlacements,
   duplicatePlacements,
-  restoreDefaultSpacing,
   finishGesture,
   movePlacements,
   pairIntoStands,
@@ -369,11 +369,17 @@ export default function App() {
               setSelected([])
             }}
             onRestoreSpacing={() => {
+              const scope = selected.length
+                ? `${selected.length} selected player${selected.length === 1 ? '' : 's'}`
+                : 'everyone on the plot'
               const ok = window.confirm(
-                'Re-space this plot to the default gaps? Sections stay in order around the conductor. You can undo this.',
+                `Nudge ${scope} so neighboring gaps fall inside the spacing ranges? The arrangement stays as you set it, and you can undo this.`,
               )
               if (!ok) return
-              change(restoreDefaultSpacing(plot))
+              const fixed = fixSpacing(plot, selected)
+              change(fixed.plot)
+              setSelected(fixed.movedIds)
+              note(fixed.movedIds.length ? `Moved ${fixed.movedIds.length}` : 'Spacing already in range')
             }}
           />
         )}

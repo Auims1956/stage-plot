@@ -353,7 +353,7 @@ export function Inspector({
           ))}
         </ul>
         <button type="button" onClick={() => onReaim('all')}>Re-aim everyone</button>
-        <button type="button" onClick={onRestoreSpacing}>Restore default spacing</button>
+        <button type="button" onClick={onRestoreSpacing}>Fix spacing</button>
       </section>
       <datalist id="sections">
         {['1st Violin', '2nd Violin', 'Viola', 'Cello', 'Bass', 'Flute', 'Oboe', 'Clarinet', 'Bassoon', 'Horn', 'Trumpet', 'Trombone', 'Tuba', 'Harp', 'Piano', 'Celeste', 'Timpani', 'Percussion'].map((s) => (
