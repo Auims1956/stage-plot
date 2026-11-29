@@ -15,6 +15,11 @@ const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url || '/', 'http://localhost')
     if (req.method === 'OPTIONS') return send(res, 204, null)
+    if (req.method === 'GET' && url.pathname === '/healthz') {
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' })
+      res.end('ok')
+      return
+    }
     if (url.pathname.startsWith('/v1/')) return await route(req, res, url)
     if (process.env.NODE_ENV === 'production') return await staticFile(req, res, url.pathname)
     send(res, 404, { error: 'Not found' })
