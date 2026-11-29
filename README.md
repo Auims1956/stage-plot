@@ -13,7 +13,24 @@ Open http://127.0.0.1:4737
 
 To open the plotter on a Windows PC with no install, use `release/stage-plot.html`. Double-click it. It runs from the file itself. Plots stay in that browser’s local storage. Rebuild it with `npm run build`.
 
-`npm run build` typechecks and writes `release/stage-plot.html`. There is no server to deploy beyond hosting that file.
+`npm run build` typechecks and writes `release/stage-plot.html`. Without the account server, plots stay in this browser.
+
+## Accounts
+
+```bash
+npm run dev:api
+npm run dev
+```
+
+The API listens on port 8787. The dev server proxies `/v1` to it. With no `DATABASE_URL`, accounts are stored in `data/stageplots.sqlite`. Sign in from the toolbar. The same email and password work on another browser once this API is the one both browsers use.
+
+A hosted deploy is one Node service plus Postgres. `render.yaml` is a Render blueprint: web service `nashville-stage-plots` and database `stageplots`. The service builds the page and serves it with the API, so the site is one HTTPS origin.
+
+Required environment variable:
+
+- `DATABASE_URL` — Postgres connection string. The blueprint fills this in from the Render database.
+
+Render also sets `PORT` and `NODE_ENV`. No mail provider and no payment key are required. Cloud save uses email and a password (stored only as a scrypt hash). A magic-link email would need a mail service later. Subscriptions can sit on the `users.plan` column (`free` or `paid`) without a second user table.
 
 ## What you can do
 

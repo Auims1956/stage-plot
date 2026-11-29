@@ -41,6 +41,8 @@ export function Toolbar({
   onFit,
   onExport,
   onDialog,
+  accountLabel,
+  onAccount,
 }: {
   name: string
   onName: (name: string) => void
@@ -59,6 +61,8 @@ export function Toolbar({
   onFit: () => void
   onExport: (kind: 'png' | 'pdf' | 'svg') => void
   onDialog: (dialog: 'settings' | 'library' | 'add' | 'help') => void
+  accountLabel: string
+  onAccount: () => void
 }) {
   return (
     <header className="topbar">
@@ -94,6 +98,7 @@ export function Toolbar({
           <button type="button" onClick={() => onExport('pdf')}>PDF</button>
           <button type="button" onClick={() => onExport('svg')}>SVG</button>
         </details>
+        <button type="button" onClick={onAccount}>{accountLabel}</button>
         <button type="button" onClick={() => onDialog('help')}>?</button>
       </div>
     </header>

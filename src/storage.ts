@@ -6,14 +6,12 @@ import type { InstrumentSpec, Plot, UserTemplate } from './types'
 const STORAGE_KEY = 'nms-stage-plots-v1'
 
 /**
- * Persistence boundary. The app talks only to this interface.
- * LocalStorageStagePlotRepository is the current implementation.
- * A paid host would add an API repository with the same load/save shape,
- * after these methods are allowed to return Promises. usePlot is the only caller.
+ * Persistence boundary. The editor talks only to this interface.
+ * Local storage is the offline copy. CloudStagePlotRepository adds the signed-in account.
  */
 export interface StagePlotRepository {
-  load(): Persisted
-  save(data: Persisted): void
+  load(): Promise<Persisted>
+  save(data: Persisted): Promise<void>
 }
 
 export interface Persisted {
@@ -30,38 +28,112 @@ export class LocalStorageStagePlotRepository implements StagePlotRepository {
     this.key = key
   }
 
-  load(): Persisted {
+  async load(): Promise<Persisted> {
+    return readLocal(this.key)
+  }
+
+  async save(data: Persisted): Promise<void> {
+    writeLocal(data, this.key)
+  }
+}
+
+/** Signed-in library. Local storage stays the offline copy and the file:// fallback. */
+export class CloudStagePlotRepository implements StagePlotRepository {
+  private readonly local: LocalStorageStagePlotRepository
+
+  constructor(local = new LocalStorageStagePlotRepository()) {
+    this.local = local
+  }
+
+  async load(): Promise<Persisted> {
+    const local = await this.local.load()
     try {
-      const raw = localStorage.getItem(this.key)
-      if (!raw) return fresh()
-      const data = JSON.parse(raw) as Partial<Persisted>
-      const defaults = mergeSpecs(data.defaults)
-      const plots = (data.plots ?? []).map(preparePlot).filter((p) => p.placements.length > 0)
-      if (!plots.length) return fresh()
-      const active = plots.some((p) => p.id === data.activePlotId) ? data.activePlotId! : plots[0].id
-      const templates = (data.templates ?? []).map((template) => ({
-        ...template,
-        plot: preparePlot(template.plot),
-      }))
-      return { defaults, plots, templates, activePlotId: active }
+      const { authMe, getLibrary, setCloudSync } = await import('./api')
+      const me = await authMe()
+      if (!me) {
+        setCloudSync(false)
+        return local
+      }
+      const remote = await getLibrary()
+      if (remote.empty || !remote.data) {
+        setCloudSync(false)
+        return local
+      }
+      setCloudSync(true)
+      return normalizePersisted(remote.data)
     } catch {
-      return fresh()
+      return local
     }
   }
 
-  save(data: Persisted): void {
-    localStorage.setItem(this.key, JSON.stringify(data))
+  async save(data: Persisted): Promise<void> {
+    await this.local.save(data)
+    const { cloudSyncEnabled, putLibrary } = await import('./api')
+    if (!cloudSyncEnabled()) return
+    await putLibrary(data)
   }
 }
 
-export const stagePlotRepository: StagePlotRepository = new LocalStorageStagePlotRepository()
+export const stagePlotRepository: StagePlotRepository = new CloudStagePlotRepository()
 
-export function loadPersisted(): Persisted {
+export function readLocal(key = STORAGE_KEY): Persisted {
+  try {
+    const raw = localStorage.getItem(key)
+    if (!raw) return fresh()
+    return normalizePersisted(JSON.parse(raw) as Partial<Persisted>)
+  } catch {
+    return fresh()
+  }
+}
+
+export function writeLocal(data: Persisted, key = STORAGE_KEY) {
+  localStorage.setItem(key, JSON.stringify(data))
+}
+
+export function normalizePersisted(data: Partial<Persisted>): Persisted {
+  const defaults = mergeSpecs(data.defaults)
+  const plots = (data.plots ?? []).map(preparePlot).filter((p) => p.placements.length > 0)
+  if (!plots.length) return fresh()
+  const active = plots.some((p) => p.id === data.activePlotId) ? data.activePlotId! : plots[0].id
+  const templates = (data.templates ?? []).map((template) => ({
+    ...template,
+    plot: preparePlot(template.plot),
+  }))
+  return { defaults, plots, templates, activePlotId: active }
+}
+
+export function localHasWork(data: Persisted): boolean {
+  if (data.templates.length > 0 || data.plots.length > 1) return true
+  const plot = data.plots[0]
+  return !!plot && (plot.placements.length > 1 || plot.name !== 'Untitled session')
+}
+
+export function mergeLibraries(cloud: Persisted, local: Persisted): Persisted {
+  const plots = [...cloud.plots]
+  for (const plot of local.plots) {
+    if (!plots.some((item) => item.id === plot.id)) plots.push(plot)
+  }
+  const templates = [...cloud.templates]
+  for (const template of local.templates) {
+    if (!templates.some((item) => item.id === template.id)) templates.push(template)
+  }
+  const active = plots.some((plot) => plot.id === cloud.activePlotId) ? cloud.activePlotId : plots[0].id
+  return { defaults: cloud.defaults.length ? cloud.defaults : local.defaults, plots, templates, activePlotId: active }
+}
+
+export function loadPersisted(): Promise<Persisted> {
   return stagePlotRepository.load()
 }
 
+let cloudTimer: ReturnType<typeof setTimeout> | null = null
+
 export function savePersisted(data: Persisted): void {
-  stagePlotRepository.save(data)
+  writeLocal(data)
+  if (cloudTimer) clearTimeout(cloudTimer)
+  cloudTimer = setTimeout(() => {
+    cloudTimer = null
+    void stagePlotRepository.save(data).catch(() => undefined)
+  }, 700)
 }
 
 function fresh(): Persisted {

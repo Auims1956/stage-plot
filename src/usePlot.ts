@@ -6,7 +6,7 @@ import {
   normalizeSpec,
   syncLabels,
 } from './model'
-import { loadPersisted, preparePlot, prepareSpecs, savePersisted, type Persisted } from './storage'
+import { loadPersisted, preparePlot, prepareSpecs, readLocal, savePersisted, type Persisted } from './storage'
 import { BUILTIN_TEMPLATES } from './templates'
 import type { InstrumentSpec, Plot, UserTemplate } from './types'
 import { uid } from './types'
@@ -19,8 +19,9 @@ interface Hist {
 
 export function usePlotStore() {
   const initial = useRef<Persisted | null>(null)
-  if (!initial.current) initial.current = loadPersisted()
+  if (!initial.current) initial.current = readLocal()
   const boot = initial.current
+  const [ready, setReady] = useState(false)
   const [defaults, setDefaults] = useState<InstrumentSpec[]>(boot.defaults)
   const [plots, setPlots] = useState<Plot[]>(boot.plots)
   const [templates, setTemplates] = useState<UserTemplate[]>(boot.templates)
@@ -39,9 +40,33 @@ export function usePlotStore() {
   presentRef.current = hist.present
 
   useEffect(() => {
+    let cancel = false
+    loadPersisted().then((data) => {
+      if (cancel) return
+      adopt(data)
+      setReady(true)
+    })
+    return () => {
+      cancel = true
+    }
+    // Load the account library once, after the local copy is on screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    if (!ready) return
     const nextPlots = plots.map((p) => (p.id === hist.present.id ? hist.present : p))
     savePersisted({ defaults, plots: nextPlots, templates, activePlotId: activeId })
-  }, [defaults, plots, templates, activeId, hist.present])
+  }, [ready, defaults, plots, templates, activeId, hist.present])
+
+  const adopt = useCallback((data: Persisted) => {
+    setDefaults(data.defaults)
+    setPlots(data.plots)
+    setTemplates(data.templates)
+    setActiveId(data.activePlotId)
+    const present = data.plots.find((p) => p.id === data.activePlotId) ?? data.plots[0]
+    setHist({ past: [], present, future: [] })
+  }, [])
 
   const replacePresent = useCallback((plot: Plot, record: boolean) => {
     const stamped = { ...plot, updatedAt: new Date().toISOString() }
@@ -209,5 +234,6 @@ export function usePlotStore() {
     commitPlot: (plot: Plot) => replacePresent(plot, true),
     addPlot: remember,
     addTemplate: (template: UserTemplate) => setTemplates((list) => [...list, template]),
+    adopt,
   }
 }

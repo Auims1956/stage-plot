@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: nashville-stage-plots
+    runtime: node
+    buildCommand: npm install && npm run build
+    startCommand: node server/index.mjs
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: stageplots
+          property: connectionString
+databases:
+  - name: stageplots
+    plan: free
+    databaseName: stageplots

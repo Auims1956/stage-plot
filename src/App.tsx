@@ -21,7 +21,9 @@ import {
   withStage,
 } from './model'
 import { isDesk } from './desks'
-import { bundleOf, parseBundle, preparePlot, prepareSpecs } from './storage'
+import { authLogin, authLogout, authMe, authRegister, getLibrary, putLibrary, setCloudSync, type Account } from './api'
+import { AccountDialog, ImportDialog } from './components/AccountDialog'
+import { bundleOf, localHasWork, mergeLibraries, normalizePersisted, parseBundle, preparePlot, prepareSpecs, readLocal } from './storage'
 import type { Plot } from './types'
 import { uid } from './types'
 import { usePlotStore } from './usePlot'
@@ -38,7 +40,7 @@ import {
 } from './components/Panels'
 import { download, exportPdf, exportPng, exportSvgFile } from './exportPlot'
 
-type Dialog = null | 'settings' | 'library' | 'add' | 'help'
+type Dialog = null | 'settings' | 'library' | 'add' | 'help' | 'account'
 
 export default function App() {
   const store = usePlotStore()
@@ -50,8 +52,12 @@ export default function App() {
   const [dialog, setDialog] = useState<Dialog>(null)
   const [addId, setAddId] = useState('violin')
   const [toast, setToast] = useState('')
-  const [showPalette, setShowPalette] = useState(true)
-  const [showInspector, setShowInspector] = useState(true)
+  const narrow = typeof window !== 'undefined' && window.matchMedia('(max-width: 980px)').matches
+  const [showPalette, setShowPalette] = useState(!narrow)
+  const [showInspector, setShowInspector] = useState(!narrow)
+  const [account, setAccount] = useState<Account | null>(null)
+  const [offerImport, setOfferImport] = useState(false)
+  const remoteHadData = useRef(false)
   const [exportSpacing, setExportSpacing] = useState(false)
   const ghost = useRef<{ id: string; x: number; y: number } | null>(null)
   const [, bump] = useState(0)
@@ -69,6 +75,43 @@ export default function App() {
       panX: (box.width - frame.width * px) / 2 + 1.6 * px,
       panY: (box.height - frame.height * px) / 2,
     })
+  }
+
+  useEffect(() => {
+    authMe().then((me) => setAccount(me))
+  }, [])
+
+  async function signedIn(user: Account) {
+    setAccount(user)
+    setDialog(null)
+    const remote = await getLibrary()
+    const local = readLocal()
+    const offered = localStorage.getItem(`nms-import-offered:${user.id}`)
+    remoteHadData.current = !remote.empty && !!remote.data
+    if (!offered && localHasWork(local)) {
+      localStorage.setItem(`nms-import-offered:${user.id}`, '1')
+      setOfferImport(true)
+      if (remoteHadData.current && remote.data) store.adopt(normalizePersisted(remote.data))
+      return
+    }
+    if (!remote.empty && remote.data) {
+      setCloudSync(true)
+      store.adopt(normalizePersisted(remote.data))
+    } else {
+      setCloudSync(true)
+    }
+  }
+
+  async function uploadLocal() {
+    const local = readLocal()
+    const remote = await getLibrary()
+    const merged = !remote.empty && remote.data ? mergeLibraries(normalizePersisted(remote.data), local) : local
+    await putLibrary(merged)
+    setCloudSync(true)
+    store.adopt(normalizePersisted(merged))
+    setOfferImport(false)
+    setDialog(null)
+    note('Plots saved to this account')
   }
 
   useEffect(() => {
@@ -274,6 +317,8 @@ export default function App() {
         onFit={fit}
         onExport={onExport}
         onDialog={setDialog}
+        accountLabel={account ? account.email : 'Sign in'}
+        onAccount={() => setDialog('account')}
       />
       <div className="mobile-toggles">
         <button type="button" onClick={() => setShowPalette((v) => !v)}>Instruments</button>
@@ -478,6 +523,35 @@ export default function App() {
         />
       )}
       {dialog === 'help' && <HelpDialog onClose={() => setDialog(null)} />}
+      {dialog === 'account' && (
+        <AccountDialog
+          account={account}
+          onClose={() => setDialog(null)}
+          onLogin={async (email, password) => {
+            await signedIn(await authLogin(email, password))
+          }}
+          onRegister={async (email, password) => {
+            await signedIn(await authRegister(email, password))
+          }}
+          onLogout={async () => {
+            await authLogout()
+            setAccount(null)
+            setCloudSync(false)
+            setDialog(null)
+            note('Signed out. This browser keeps its own copy.')
+          }}
+          onUpload={uploadLocal}
+        />
+      )}
+      {offerImport && (
+        <ImportDialog
+          onUpload={uploadLocal}
+          onSkip={() => {
+            setOfferImport(false)
+            if (remoteHadData.current) setCloudSync(true)
+          }}
+        />
+      )}
     </div>
   )
 }
