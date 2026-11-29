@@ -72,12 +72,12 @@
     "shoulderUnits": 17.3
   },
   "music-stand": {
-    "vbW": 1255,
-    "vbH": 1277,
-    "anchorX": 627,
-    "anchorY": 520,
+    "vbW": 676,
+    "vbH": 340,
+    "anchorX": 338,
+    "anchorY": 188,
     "scale": "span",
-    "spanUnits": 1249,
+    "spanUnits": 524,
     "spanFeet": 2,
     "baseRotation": 180,
     "chairUnits": 0,
