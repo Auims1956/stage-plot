@@ -1,3 +1,9 @@
+import {
+  familyOf,
+  rowPitchFeet,
+  sideCenterFeet,
+  standFromChairFrontFeet,
+} from './spacingRules'
 import type { InstrumentSpec, Range } from './types'
 import { round3 } from './types'
 
@@ -438,9 +444,36 @@ export const FACTORY_SPECS: InstrumentSpec[] = [
     spaceMode: 'none',
     notes: 'Conductor, podium, and score stand in one drawing. He faces upstage, toward the players. Delete removes him like any other item.',
   }),
-].map((spec) =>
-  spec.category === 'woodwinds' || spec.category === 'brass' ? { ...spec, standDistance: 1.5 } : spec,
-)
+].map(applyUniversalSpacing)
+
+function fixedRange(n: number): Range {
+  return { min: n, max: n, value: n }
+}
+
+/** Replace the old studio table with Alan's universal spacing for the four families. */
+function applyUniversalSpacing(spec: InstrumentSpec): InstrumentSpec {
+  const cleared = { ...spec, extraRight: 0, bellBack: 0, bellRight: 0, slideFront: 0 }
+  const family = familyOf(spec.id)
+  if (!family) {
+    if (spec.category === 'percussion') return { ...cleared, spaceMode: 'none', standDistance: 0 }
+    return cleared
+  }
+  return {
+    ...cleared,
+    width: fixedRange(sideCenterFeet(family)),
+    depth: fixedRange(rowPitchFeet(family)),
+    standDistance: standFromChairFrontFeet(family),
+    spaceMode: spec.id.endsWith('-desk') ? 'none' : 'row',
+    notes: familyNote(family),
+  }
+}
+
+function familyNote(family: ReturnType<typeof familyOf>): string {
+  if (family === 'strings') return 'Chairs 24 in square, 24 in between chairs, stand far edge 24 in from the chair front. Rows are 4.5 ft.'
+  if (family === 'basses') return 'Stools 24 in square, 24 in between, each stand far edge 24 in from the stool. Rows are 4.5 ft.'
+  if (family === 'woodwinds') return 'Chairs 24 in square, 24 in between, each stand far edge 18 in from the chair. Rows are 4 ft.'
+  return '24 in square, 18 in between chairs, each stand far edge 18 in from the chair. Rows are 4 ft.'
+}
 
 export function cloneSpecs(specs: InstrumentSpec[]): InstrumentSpec[] {
   return specs.map((s) => ({

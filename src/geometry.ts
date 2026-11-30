@@ -1,4 +1,4 @@
-import { chairWidthFeet, deskMembers, deskParts, isDesk, playerStand } from './desks'
+import { deskMembers, deskParts, isDesk, playerStand } from './desks'
 import type { InstrumentSpec, Placement, Stage, Warning } from './types'
 import { iconBox, iconMeta, resolveIconId } from './icons/library'
 
@@ -226,12 +226,9 @@ export function clearanceParts(p: Placement, specs?: InstrumentSpec[]): Pt[][] {
   if (p.instrumentId === 'music-stand') return iconParts(p, specs)
   const meta = drawnMeta(p)
   if (!meta) return iconParts(p, specs)
-  const box = iconBox(meta)
-  const chairW = Math.min(box.w, Math.max(1.5, chairWidthFeet(p.instrumentId)))
-  const chairD = Math.min(2.15, box.h * 0.55)
   const chair = placedCorners(
     p,
-    { x: -chairW / 2, y: -box.ay, w: chairW, h: chairD },
+    { x: -1, y: -1, w: 2, h: 2 },
     p.rotation + meta.baseRotation,
   )
   const pose = playerStand(p, specs)

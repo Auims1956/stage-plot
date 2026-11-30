@@ -1,6 +1,7 @@
 import { cloneSpecs, FACTORY_SPECS } from './factory'
 import { iconCorners } from './geometry'
 import { chairWidthFeet, deskPlayer, stringRowStep, rowSeparation } from './desks'
+import { sideCenterFeetFor } from './spacingRules'
 import { iconBox, iconMeta } from './icons/library'
 import { applyFacing, conductorPlacement, labelFootprint, syncLabels } from './model'
 import type { InstrumentSpec, Placement, Plot, Stage } from './types'
@@ -123,18 +124,13 @@ function drawingBox(id: string): { w: number; front: number; back: number } {
 /** Chord that keeps the drawings from stacking. Stand partners sit a little closer than neighboring pairs. */
 function playerGaps(id: string, count: number, perStand: number): number[] {
   const player = deskPlayer(id)
-  if (player) {
-    // Desk anchors are midpoints. Seats sit (chair + 2) / 2 to either side, so neighboring desks need that plus the drawing.
-    const spec = FACTORY_SPECS.find((s) => s.id === player)
-    const internal = chairWidthFeet(player) + 2
-    const drawn = drawingBox(player).w
-    // Neighboring desks: Alan's side spacing, or the drawing width when the art is wider than the table.
-    const side = Math.max(spec?.width.value ?? 2.75, drawn + 1.7)
-    const gap = internal + side
+  const ruled = sideCenterFeetFor(player ?? id)
+  if (ruled != null) {
+    const gap = player ? ruled * 2 : ruled
     return Array.from({ length: Math.max(0, count - 1) }, () => gap)
   }
   const spec = FACTORY_SPECS.find((s) => s.id === id)
-  const studio = (spec?.width.value ?? 3) + (spec?.extraRight ?? 0)
+  const studio = spec?.width.value ?? 3
   const tight = Math.max(drawingBox(id).w + 0.45, studio)
   const loose = tight + 0.8
   const gaps: number[] = []
@@ -197,13 +193,15 @@ export interface BuiltInTemplate {
  * Each step is Alan's row spacing, opened up only where the stand and the
  * drawing in front of it need the room.
  */
+/** Extra radius so a player who is not on the same ray still clears the row pitch. */
+const arcPad = 0.8
 const r1 = 32
-const r2 = r1 + stringRowStep(['violin-desk', 'cello-desk'], ['violin-desk', 'viola-desk'], FACTORY_SPECS)
-const rBass = r2 + stringRowStep(['viola-desk', 'cello-desk'], ['string-bass'], FACTORY_SPECS)
-const rWind = r2 + rowSeparation(['violin-desk', 'viola-desk'], ['flute', 'oboe'], FACTORY_SPECS)
-const rWind2 = rWind + rowSeparation(['flute', 'oboe'], ['clarinet', 'bassoon'], FACTORY_SPECS)
-const rBack = rWind2 + rowSeparation(['clarinet', 'bassoon'], ['horn', 'trumpet', 'trombone'], FACTORY_SPECS)
-const rPerc = rBack + rowSeparation(['horn', 'trumpet', 'trombone'], ['timpani', 'snare-drum', 'cymbals', 'bass-drum'], FACTORY_SPECS)
+const r2 = r1 + stringRowStep(['violin-desk', 'cello-desk'], ['violin-desk', 'viola-desk'], FACTORY_SPECS) + arcPad
+const rBass = r2 + stringRowStep(['viola-desk', 'cello-desk'], ['string-bass'], FACTORY_SPECS) + arcPad
+const rWind = r2 + rowSeparation(['violin-desk', 'viola-desk'], ['flute', 'oboe'], FACTORY_SPECS) + arcPad
+const rWind2 = rWind + rowSeparation(['flute', 'oboe'], ['clarinet', 'bassoon'], FACTORY_SPECS) + arcPad
+const rBack = rWind2 + rowSeparation(['clarinet', 'bassoon'], ['horn', 'trumpet', 'trombone'], FACTORY_SPECS) + arcPad
+const rPerc = rBack + rowSeparation(['horn', 'trumpet', 'trombone'], ['timpani', 'snare-drum', 'cymbals', 'bass-drum'], FACTORY_SPECS) + arcPad
 
 function arc(instrumentId: string, section: string, count: number, radius: number, centerDeg: number): Row {
   return { instrumentId, section, count, perStand: 1, radius, centerDeg }

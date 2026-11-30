@@ -457,7 +457,7 @@ export function SettingsDialog({
           )
         })}
       </div>
-      <p className="fine">Woodwinds and brass default to 1.5 ft in front of the player. Strings, percussion, and everyone else default to 2 ft.</p>
+      <p className="fine">Stand ft is from the front edge of the 24 in chair to the far edge of the stand. Strings and basses are 2 ft. Woodwinds and brass are 1.5 ft. Side and row numbers are center to center.</p>
       <div className="table-wrap">
         <table>
           <thead>
@@ -679,8 +679,8 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
         <li>Drag empty stage to pan the view. The cursor is a hand while you pan. Shift-drag empty stage to box-select. A click on empty stage clears the selection.</li>
         <li>Arrow keys nudge. Shift nudges by 6 inches.</li>
         <li>Drag the round handle to rotate. Hold Shift to snap to 15°.</li>
-        <li>A violin, viola, or cello desk is two players with 2 ft of clear space between the chairs and one stand centered 2 ft in front.</li>
-        <li>Every other player has a music stand built in, 2 ft in front, except the conductor, harp, and piano. The grid is 1 ft.</li>
+        <li>A violin, viola, or cello desk is two players with 2 ft of clear space between the chairs and one stand whose far edge is 2 ft in front of the chairs.</li>
+        <li>Strings and basses put the stand’s far edge 2 ft in front of the chair. Woodwinds and brass put it 1.5 ft in front. The conductor, harp, and piano have no stand. The grid is 1 ft.</li>
         <li>Open… holds Save plot, Open, Save as template, New from template, and JSON backup. The plot name at the top renames the open plot.</li>
         <li>Sizes you edit under “My defaults” are used for the next plot. Reset puts the studio table back.</li>
       </ul>

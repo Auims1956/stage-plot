@@ -1,9 +1,18 @@
 import { FACTORY_SPECS } from './factory'
 import { feetPerUnit, iconBox, iconMeta } from './icons/library'
+import {
+  anchorToStandLipFeet,
+  CHAIR_FEET,
+  familyOf,
+  rowPitchFeetFor,
+  sideCenterFeet,
+  STAND_DEPTH_FEET,
+  standFromChairFrontFeet,
+} from './spacingRules'
 import type { InstrumentSpec, Placement } from './types'
 
-/** Clear space Alan asked for: between the two chairs, and from the player to the stand lip. */
-export const CLEAR_FEET = 2
+/** Edge-to-edge gap between the two chairs of a string desk. 24 in. */
+export const CLEAR_FEET = sideCenterFeet('strings') - CHAIR_FEET
 
 /**
  * Players whose drawing already has the thing in front of them, or who are not a person.
@@ -89,10 +98,9 @@ export function chairUpstageFeet(playerId: string): number {
 export function standAudienceReach(playerId: string, specs?: InstrumentSpec[]): number {
   const id = deskPlayer(playerId) ?? playerId
   const spec = playerSpec(specs, id)
-  if (spec && spec.standDistance <= 0 && !isDesk(playerId)) return iconFrontFeet(id)
-  const stand = iconMeta('music-stand')
-  const pastLip = stand ? iconBox(stand).ay : 0.85
-  return iconFrontFeet(id) + clearFeet(spec) + pastLip
+  const fromFront = fromChairFrontFeet(id, spec)
+  if (fromFront <= 0) return iconFrontFeet(id)
+  return anchorToStandLipFeet(fromFront) + standDepthPastLip()
 }
 
 export const STRING_IDS = new Set([
@@ -110,51 +118,38 @@ export function isStringId(id: string): boolean {
   return STRING_IDS.has(id) || STRING_IDS.has(deskPlayer(id) ?? '')
 }
 
-/**
- * Extra radius so the back row's stand sits 1 ft behind the front row's chair back.
- * Measured from the upstage edge of the front chair to the downstage edge of the next stand.
- */
-export function stringRowStep(frontIds: string[], backIds: string[], specs?: InstrumentSpec[]): number {
-  const chair = Math.max(...frontIds.map(chairUpstageFeet))
-  const stand = Math.max(...backIds.map((id) => standAudienceReach(id, specs)))
-  return chair + stand + 1
-}
-
-function drawnWidth(id: string): number {
-  const meta = iconMeta(deskPlayer(id) ?? id)
-  return meta ? iconBox(meta).w : 3
+/** Chair-center to chair-center for the next row, from the universal table. */
+export function stringRowStep(frontIds: string[], backIds: string[], _specs?: InstrumentSpec[]): number {
+  void frontIds
+  const pitches = backIds.map((id) => rowPitchFeetFor(deskPlayer(id) ?? id)).filter((n): n is number => n != null)
+  return pitches.length ? Math.max(...pitches) : 5
 }
 
 /** Chord between two neighboring anchors, desks included. */
 export function neighborGap(a: string, b: string, specs?: InstrumentSpec[]): number {
-  const da = deskPlayer(a)
-  const db = deskPlayer(b)
-  if (da && db) {
-    const gapOf = (player: string) => {
-      const spec = playerSpec(specs, player)
-      return Math.max(spec?.width.value ?? 2.75, drawnWidth(player) + 1.1)
-    }
-    const internalA = chairWidthFeet(da) + CLEAR_FEET
-    const internalB = chairWidthFeet(db) + CLEAR_FEET
-    if (da === db) return internalA + gapOf(da)
-    return (internalA + internalB) / 2 + (gapOf(da) + gapOf(db)) / 2
-  }
+  const left = sideCenterFeetForId(a)
+  const right = sideCenterFeetForId(b)
+  if (left != null && right != null) return Math.max(left, right)
   const sa = playerSpec(specs, deskPlayer(a) ?? a)
   const sb = playerSpec(specs, deskPlayer(b) ?? b)
-  const table = ((sa?.width.value ?? 3) + (sa?.extraRight ?? 0) + (sb?.width.value ?? 3)) / 2
-  return Math.max(table, (drawnWidth(a) + drawnWidth(b)) / 2 + 0.6)
+  return ((sa?.width.value ?? 3) + (sb?.width.value ?? 3)) / 2
 }
 
-/** How much further upstage the next row's anchors sit. Strings use the 1 ft chair-to-stand rule. */
+function sideCenterFeetForId(id: string): number | null {
+  const family = familyOf(deskPlayer(id) ?? id)
+  if (!family) return null
+  const between = sideCenterFeet(family)
+  return isDesk(id) ? between * 2 : between
+}
+
+/** How much further upstage the next row's anchors sit. */
 export function rowSeparation(frontIds: string[], backIds: string[], specs?: InstrumentSpec[]): number {
-  if (!frontIds.length || !backIds.length) return 6
-  const chair = Math.max(...frontIds.map(chairUpstageFeet))
-  const stand = Math.max(...backIds.map((id) => standAudienceReach(id, specs)))
-  if (frontIds.every(isStringId) && backIds.every(isStringId)) return chair + stand + 1
-  const table = Math.max(
-    ...backIds.map((id) => playerSpec(specs, deskPlayer(id) ?? id)?.depth.value ?? 4),
-  )
-  return Math.max(chair + stand + 0.75, table)
+  if (!backIds.length) return 5
+  const pitches = backIds.map((id) => rowPitchFeetFor(deskPlayer(id) ?? id)).filter((n): n is number => n != null)
+  if (pitches.length) return Math.max(...pitches)
+  const chair = Math.max(...frontIds.map(chairUpstageFeet), 1)
+  const stand = Math.max(...backIds.map((id) => standAudienceReach(id, specs)), 1)
+  return chair + stand + 0.75
 }
 
 function drawnIconId(placement: Placement): string {
@@ -167,16 +162,26 @@ function drawnIconId(placement: Placement): string {
   return placement.instrumentId
 }
 
-function clearFeet(spec: InstrumentSpec | undefined): number {
-  return spec && spec.standDistance > 0 ? spec.standDistance : CLEAR_FEET
+function fromChairFrontFeet(iconId: string, spec: InstrumentSpec | undefined): number {
+  const family = familyOf(deskPlayer(iconId) ?? iconId)
+  if (spec && spec.standDistance > 0) return spec.standDistance
+  if (family) return standFromChairFrontFeet(family)
+  return 0
+}
+
+function standDepthPastLip(): number {
+  const stand = iconMeta('music-stand')
+  return stand ? iconBox(stand).ay : STAND_DEPTH_FEET / 2
 }
 
 /**
- * Anchor-to-lip distance. The lip is the ledge facing the player, and it sits
- * `clear` feet past the downstage edge of the player drawing.
+ * Anchor-to-lip distance. The lip faces the player. `fromFront` is the far
+ * edge of the stand, measured from the front edge of the 24 in chair.
  */
-export function standLipDistance(iconId: string, clear = CLEAR_FEET): number {
-  return iconFrontFeet(iconId) + clear
+export function standLipDistance(iconId: string, fromFront = standFromChairFrontFeet('strings')): number {
+  const family = familyOf(deskPlayer(iconId) ?? iconId)
+  const inches = fromFront > 0 ? fromFront : family ? standFromChairFrontFeet(family) : 1.5
+  return anchorToStandLipFeet(inches)
 }
 
 /** Stand baked into a single player. Null for desks, the conductor, harp, and piano. */
@@ -187,7 +192,8 @@ export function playerStand(
   if (placement.noStand || isDesk(placement.instrumentId) || NO_BAKED_STAND.has(placement.instrumentId)) return null
   const iconId = drawnIconId(placement)
   if (!iconMeta(iconId)) return null
-  const distance = standLipDistance(iconId, clearFeet(playerSpec(specs, placement.instrumentId)))
+  const spec = playerSpec(specs, placement.instrumentId)
+  const distance = standLipDistance(iconId, fromChairFrontFeet(iconId, spec))
   const { front } = axes(placement.rotation)
   return {
     x: placement.x + front.x * distance,
@@ -199,14 +205,15 @@ export function playerStand(
 
 /**
  * Two chairs with a 2 ft clear gap between their edges, and one stand centered on the pair.
- * Gap is center-to-center: chair width + 2 ft. The stand lip is 2 ft past the downstage edge.
+ * Gap is center-to-center: chair width + 2 ft. The stand's far edge is 2 ft past the chair front.
  */
 export function deskParts(placement: Placement, specs?: InstrumentSpec[]): DeskParts | null {
   const player = deskPlayer(placement.instrumentId)
   if (!player) return null
   const spec = playerSpec(specs, player)
-  const gap = chairWidthFeet(player) + CLEAR_FEET
-  const distance = standLipDistance(player, clearFeet(spec))
+  const family = familyOf(player) ?? 'strings'
+  const gap = sideCenterFeet(family)
+  const distance = standLipDistance(player, fromChairFrontFeet(player, spec))
   const { front, right } = axes(placement.rotation)
   const half = gap / 2
   return {

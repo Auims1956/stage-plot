@@ -1,4 +1,5 @@
 import { RETIRED_INSTRUMENTS } from './desks'
+import { familyOf } from './spacingRules'
 import { cloneSpecs, FACTORY_SPECS } from './factory'
 import { createPlot, normalizeSpec, syncLabels } from './model'
 import type { InstrumentSpec, Plot, UserTemplate } from './types'
@@ -148,8 +149,20 @@ function mergeSpecs(incoming: InstrumentSpec[] | undefined): InstrumentSpec[] {
     const found = byId.get(factory.id)
     if (!found) return cloneSpecs([factory])[0]
     const merged = normalizeSpec({ ...factory, ...found, id: factory.id, name: found.name || factory.name })
-    if ((merged.category === 'woodwinds' || merged.category === 'brass') && merged.standDistance === 2) {
-      return { ...merged, standDistance: 1.5 }
+    if (familyOf(factory.id)) {
+      const oldTable = Math.abs((found.width?.max ?? 0) - (found.width?.min ?? 0)) > 0.05 || Math.abs((found.depth?.max ?? 0) - (found.depth?.min ?? 0)) > 0.05
+      if (oldTable || found.extraRight || found.bellBack || found.bellRight || found.slideFront) {
+        return {
+          ...merged,
+          width: { ...factory.width },
+          depth: { ...factory.depth },
+          standDistance: factory.standDistance,
+          extraRight: 0,
+          bellBack: 0,
+          bellRight: 0,
+          slideFront: 0,
+        }
+      }
     }
     return merged
   })
