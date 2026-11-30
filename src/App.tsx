@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { isDesk } from './desks'
 import { fixSpacing } from './fixSpacing'
 import { stageFrame, toWorld } from './geometry'
 import { conductorOf } from './geometry'
@@ -20,7 +21,6 @@ import {
   unpair,
   withStage,
 } from './model'
-import { isDesk } from './desks'
 import { authLogin, authLogout, authMe, authRegister, getLibrary, putLibrary, setCloudSync, type Account } from './api'
 import { AccountDialog, ImportDialog } from './components/AccountDialog'
 import { bundleOf, localHasWork, mergeLibraries, normalizePersisted, parseBundle, preparePlot, prepareSpecs, readLocal } from './storage'
@@ -418,13 +418,18 @@ export default function App() {
                 ? `${selected.length} selected player${selected.length === 1 ? '' : 's'}`
                 : 'everyone on the plot'
               const ok = window.confirm(
-                `Nudge ${scope} so neighboring gaps fall inside the spacing ranges? The arrangement stays as you set it, and you can undo this.`,
+                `Snap ${scope} onto the studio spacing? Each section keeps its place, order, and facing, and you can undo this.`,
               )
               if (!ok) return
               const fixed = fixSpacing(plot, selected)
               change(fixed.plot)
               setSelected(fixed.movedIds)
-              note(fixed.movedIds.length ? `Moved ${fixed.movedIds.length}` : 'Spacing already in range')
+              const movedPlayers = fixed.movedIds.reduce((sum, id) => {
+                const placement = fixed.plot.placements.find((item) => item.id === id)
+                if (!placement || placement.instrumentId === 'conductor-unit') return sum
+                return sum + (isDesk(placement.instrumentId) ? 2 : 1)
+              }, 0)
+              note(movedPlayers ? `Moved ${movedPlayers}. Spacing clear` : 'Spacing clear')
             }}
           />
         )}

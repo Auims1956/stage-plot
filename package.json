@@ -13,6 +13,7 @@
     "build": "tsc -b && vite build && mv -f release/index.html release/stage-plot.html",
     "lint": "oxlint",
     "check:templates": "node scripts/check-templates.mjs",
+    "check:spacing": "node scripts/check-spacing.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

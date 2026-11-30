@@ -445,6 +445,10 @@ function standFootprints(
   return out
 }
 
+export function spacingZoneCorners(p: Placement, spec: InstrumentSpec): Pt[] {
+  return worldCorners(p, spec)
+}
+
 function worldCorners(p: Placement, spec: InstrumentSpec): Pt[] {
   const zone = spec.spaceMode === 'block' ? blockZone(p, spec) : rowZone(spec)
   const local = [
