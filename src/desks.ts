@@ -2,7 +2,7 @@ import { FACTORY_SPECS } from './factory'
 import { feetPerUnit, iconBox, iconMeta } from './icons/library'
 import {
   anchorToStandLipFeet,
-  CHAIR_FEET,
+  chairWidthFeet as spacingChairWidth,
   familyOf,
   rowPitchFeetFor,
   sideCenterFeet,
@@ -12,7 +12,7 @@ import {
 import type { InstrumentSpec, Placement } from './types'
 
 /** Edge-to-edge gap between the two chairs of a string desk. 24 in. */
-export const CLEAR_FEET = sideCenterFeet('strings') - CHAIR_FEET
+export const CLEAR_FEET = sideCenterFeet('strings') - spacingChairWidth('strings')
 
 /**
  * Players whose drawing already has the thing in front of them, or who are not a person.
@@ -175,8 +175,8 @@ function standDepthPastLip(): number {
 }
 
 /**
- * Anchor-to-lip distance. The lip faces the player. `fromFront` is the far
- * edge of the stand, measured from the front edge of the 24 in chair.
+ * Anchor-to-lip distance. The lip faces the player. `fromFront` is the near
+ * edge of the stand, measured from the front edge of the chair.
  */
 export function standLipDistance(iconId: string, fromFront = standFromChairFrontFeet('strings')): number {
   const family = familyOf(deskPlayer(iconId) ?? iconId)
@@ -204,8 +204,8 @@ export function playerStand(
 }
 
 /**
- * Two chairs with a 2 ft clear gap between their edges, and one stand centered on the pair.
- * Gap is center-to-center: chair width + 2 ft. The stand's far edge is 2 ft past the chair front.
+ * Two chairs 18 in wide with a 2 ft clear gap between their edges, and one stand centered on the pair.
+ * The stand's near edge is 2 ft past the chair front.
  */
 export function deskParts(placement: Placement, specs?: InstrumentSpec[]): DeskParts | null {
   const player = deskPlayer(placement.instrumentId)

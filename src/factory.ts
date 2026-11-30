@@ -469,10 +469,10 @@ function applyUniversalSpacing(spec: InstrumentSpec): InstrumentSpec {
 }
 
 function familyNote(family: ReturnType<typeof familyOf>): string {
-  if (family === 'strings') return 'Chairs 24 in square, 24 in between chairs, stand far edge 24 in from the chair front. Rows are 4.5 ft.'
-  if (family === 'basses') return 'Stools 24 in square, 24 in between, each stand far edge 24 in from the stool. Rows are 4.5 ft.'
-  if (family === 'woodwinds') return 'Chairs 24 in square, 24 in between, each stand far edge 18 in from the chair. Rows are 4 ft.'
-  return '24 in square, 18 in between chairs, each stand far edge 18 in from the chair. Rows are 4 ft.'
+  if (family === 'strings') return 'Chairs 18 in wide by 24 in deep, 24 in between chairs, stand near edge 24 in from the chair front. Rows are 5 ft.'
+  if (family === 'basses') return 'Stools 24 in square, 24 in between, stand near edge 24 in from the stool front. Rows are 5 ft.'
+  if (family === 'woodwinds') return 'Chairs 24 in square, 18 in between, stand near edge 18 in from the chair front. Horns use this spacing. Rows are 4.5 ft.'
+  return 'Chairs 18 in wide by 24 in deep, 24 in between, stand near edge 24 in from the chair front. Rows are 5 ft.'
 }
 
 export function cloneSpecs(specs: InstrumentSpec[]): InstrumentSpec[] {

@@ -165,7 +165,7 @@ function nearest(a: Seat, bodies: Seat[]): Hit[] {
   const sideReach = a.spec.width.max + a.spec.extraRight + 3.5
   const rowReach = a.spec.depth.max + 3.5
   for (const b of bodies) {
-    if (b.id === a.id || !b.spaces) continue
+    if ((b.id === a.id && b.seat === a.seat) || !b.spaces) continue
     const dx = b.x - a.x
     const dy = b.y - a.y
     const lateral = dx * A.right.x + dy * A.right.y
@@ -185,7 +185,8 @@ function nearest(a: Seat, bodies: Seat[]): Hit[] {
       if (forward < 0 && (!back || hit.gap < back.gap)) back = hit
     }
   }
-  return [left, right, front, back].filter((hit): hit is Hit => !!hit)
+  // A desk partner is closer than the next desk, and blocks that side. The partner gap stays in the desk.
+  return [left, right, front, back].filter((hit): hit is Hit => !!hit && hit.body.id !== a.id)
 }
 
 function pairKey(a: Seat, b: Seat, axis: Hit['axis']): string {

@@ -150,7 +150,10 @@ function mergeSpecs(incoming: InstrumentSpec[] | undefined): InstrumentSpec[] {
     if (!found) return cloneSpecs([factory])[0]
     const merged = normalizeSpec({ ...factory, ...found, id: factory.id, name: found.name || factory.name })
     if (familyOf(factory.id)) {
-      const oldTable = Math.abs((found.width?.max ?? 0) - (found.width?.min ?? 0)) > 0.05 || Math.abs((found.depth?.max ?? 0) - (found.depth?.min ?? 0)) > 0.05
+      const oldTable =
+        Math.abs((found.width?.max ?? 0) - (found.width?.min ?? 0)) > 0.05 ||
+        Math.abs((found.depth?.max ?? 0) - (found.depth?.min ?? 0)) > 0.05 ||
+        legacySpacing(found)
       if (oldTable || found.extraRight || found.bellBack || found.bellRight || found.slideFront) {
         return {
           ...merged,
@@ -166,6 +169,20 @@ function mergeSpecs(incoming: InstrumentSpec[] | undefined): InstrumentSpec[] {
     }
     return merged
   })
+}
+
+/** Earlier universal tables, before the near-edge measurement. */
+function legacySpacing(found: InstrumentSpec): boolean {
+  const triples = [
+    { w: 4, d: 4.5, s: 2 },
+    { w: 4, d: 4, s: 1.5 },
+    { w: 3.5, d: 4, s: 1.5 },
+    { w: 3.5, d: 4.5, s: 2 },
+  ]
+  const near = (a: number, b: number) => Math.abs(a - b) < 0.05
+  return triples.some(
+    (t) => near(found.width?.value ?? 0, t.w) && near(found.depth?.value ?? 0, t.d) && near(found.standDistance ?? 0, t.s),
+  )
 }
 
 /** The old default was 2 ft. Anything still stored as 2 is that default, and becomes 1 ft. */
