@@ -1,3 +1,4 @@
+import { chairWidthFeet } from '../spacingRules'
 import { CHAIR_FEET, ICON_META, REFERENCE_ID, type IconMeta } from './manifest'
 
 const files = import.meta.glob('./assets/*.svg', {
@@ -54,20 +55,64 @@ export interface IconBox {
 }
 
 /**
- * Place the traced drawing so its chair fills `chairW` by `chairD`.
- * The chair in the art is `chairUnits` wide (or the span, for the violin).
- * The full height of the drawing maps onto the chair depth, so feet stay on the
- * chair's front edge. The instrument may stick out past the sides.
+ * The chair drawn in the art, in SVG units: back-left corner, then the seat.
+ * Width is the backrest. Height runs from the top of the back to the front
+ * edge of the seat. Feet, arms, and the instrument sit outside this rectangle.
+ * Violin head, outer edge to outer edge, is the human-size reference.
+ */
+const CHAIR_FRAME: Record<string, { x: number; y: number; w: number; h: number }> = {
+  violin: { x: 223, y: 18, w: 837, h: 1237 },
+  'violin-female': { x: 218, y: 18, w: 844, h: 1239 },
+  viola: { x: 243, y: 19, w: 927, h: 1388 },
+  flute: { x: 298, y: 17, w: 798, h: 1181 },
+  oboe: { x: 132, y: 17, w: 792, h: 1216 },
+  clarinet: { x: 136, y: 17, w: 790, h: 1217 },
+  'bass-clarinet': { x: 198, y: 73, w: 786, h: 1202 },
+  bassoon: { x: 197, y: 17, w: 790, h: 1217 },
+  contrabassoon: { x: 198, y: 73, w: 786, h: 1202 },
+  trumpet: { x: 170, y: 73, w: 790, h: 1212 },
+  trombone: { x: 180, y: 40, w: 607, h: 898 },
+  tuba: { x: 250, y: 150, w: 598, h: 880 },
+  cello: { x: 160, y: 420, w: 542, h: 722 },
+  'string-bass': { x: 40, y: 590, w: 619, h: 619 },
+  horn: { x: 4.32, y: 13.42, w: 21.8, h: 16 },
+}
+
+const VIOLIN_HEAD_UNITS = 386
+const CONDUCTOR_HEAD_UNITS = 192
+
+/** Feet per SVG unit for the conductor, so his head matches a violinist's head. */
+export function conductorFeetPerUnit(): number {
+  const frame = CHAIR_FRAME.violin
+  const headFeet = VIOLIN_HEAD_UNITS * (chairWidthFeet('strings') / frame.w)
+  return headFeet / CONDUCTOR_HEAD_UNITS
+}
+
+/**
+ * Place the drawing so the chair in the art is exactly `chairW` by `chairD`.
+ * The person and the instrument keep their drawn size relative to that chair
+ * and stick out past its edges.
  */
 export function seatedImageBox(meta: IconMeta, chairW: number, chairD: number): { x: number; y: number; w: number; h: number } {
-  const units = meta.chairUnits > 0 ? meta.chairUnits : meta.spanUnits
-  const fpuX = units > 0 ? chairW / units : 1
-  const chairLeft = meta.anchorX - units / 2
+  const frame = CHAIR_FRAME[meta.id]
+  if (!frame || frame.w <= 0 || frame.h <= 0) {
+    const units = meta.chairUnits > 0 ? meta.chairUnits : meta.spanUnits
+    const fpuX = units > 0 ? chairW / units : 1
+    const chairLeft = meta.anchorX - units / 2
+    return {
+      x: -chairW / 2 - chairLeft * fpuX,
+      y: -chairD / 2,
+      w: meta.vbW * fpuX,
+      h: chairD,
+    }
+  }
+  const fpuX = chairW / frame.w
+  const fpuY = chairD / frame.h
   return {
-    x: -chairW / 2 - chairLeft * fpuX,
-    y: -chairD / 2,
+    x: -chairW / 2 - frame.x * fpuX,
+    y: -chairD / 2 - frame.y * fpuY,
     w: meta.vbW * fpuX,
-    h: chairD,
+    h: meta.vbH * fpuY,
   }
 }
 

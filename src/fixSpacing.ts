@@ -30,10 +30,11 @@ export function fixSpacing(plot: Plot, selectedIds: string[]): { plot: Plot; mov
   const movable = new Set(
     placements.filter((p) => canNudge(p, limited, chosen)).map((p) => p.id),
   )
+  const locked = straightenDeskLines(placements.filter((p) => movable.has(p.id)))
   const scope = placements.filter((p) => movable.has(p.id))
   for (let pass = 0; pass < 6; pass++) {
     const snapshot = placements.map((p) => ({ id: p.id, x: p.x, y: p.y }))
-    relax(placements, movable, lockNeighbors(scope))
+    relax(placements, movable, locked, lockNeighbors(scope))
     let passMove = 0
     for (const placement of placements) {
       const was = snapshot.find((p) => p.id === placement.id)
@@ -51,12 +52,12 @@ export function fixSpacing(plot: Plot, selectedIds: string[]): { plot: Plot; mov
   return { plot: { ...plot, placements }, movedIds }
 }
 
-function relax(placements: Placement[], movable: Set<string>, links: Link[]) {
+function relax(placements: Placement[], movable: Set<string>, locked: Set<string>, links: Link[]) {
   for (let iter = 0; iter < 64; iter++) {
     const byId = new Map(placements.map((p) => [p.id, p]))
     const delta = new Map<string, { x: number; y: number; n: number }>()
     const add = (id: string, dx: number, dy: number) => {
-      if (!movable.has(id) || (Math.abs(dx) < 1e-8 && Math.abs(dy) < 1e-8)) return
+      if (!movable.has(id) || locked.has(id) || (Math.abs(dx) < 1e-8 && Math.abs(dy) < 1e-8)) return
       const cur = delta.get(id) ?? { x: 0, y: 0, n: 0 }
       cur.x += dx
       cur.y += dy
@@ -90,6 +91,64 @@ function relax(placements: Placement[], movable: Set<string>, links: Link[]) {
       placement.y += step.y / step.n
     }
   }
+}
+
+/**
+ * Desks that already sit in a straight line, one behind the next, are spaced
+ * at exactly one row pitch along their facing, on a single lateral line, so
+ * each stand lands directly behind the chairs in front of it.
+ * Those desks are locked. Later nudges move their neighbors, not the line.
+ */
+function straightenDeskLines(placements: Placement[]): Set<string> {
+  const locked = new Set<string>()
+  const desks = placements.filter((p) => isDesk(p.instrumentId))
+  const remaining = [...desks].sort((a, b) => a.rotation - b.rotation)
+  const clusters: Placement[][] = []
+  for (const desk of remaining) {
+    const cluster = clusters.find((group) => {
+      if (group[0].section.trim() !== desk.section.trim()) return false
+      const mean = group.reduce((sum, item) => sum + item.rotation, 0) / group.length
+      return Math.abs(desk.rotation - mean) < 3
+    })
+    if (cluster) cluster.push(desk)
+    else clusters.push([desk])
+  }
+  for (const group of clusters) {
+    if (group.length < 2) continue
+    const rot = group.reduce((sum, item) => sum + item.rotation, 0) / group.length
+    const A = axes(rot)
+    const projected = group
+      .map((p) => ({
+        p,
+        f: p.x * A.front.x + p.y * A.front.y,
+        l: p.x * A.right.x + p.y * A.right.y,
+      }))
+      .sort((a, b) => a.f - b.f)
+    let run = [projected[0]]
+    const runs: typeof projected[] = []
+    for (let i = 1; i < projected.length; i++) {
+      const df = projected[i].f - projected[i - 1].f
+      const dl = projected[i].l - projected[i - 1].l
+      if (df > 0.4 && Math.abs(dl) < 1.5 && Math.abs(dl) < df) run.push(projected[i])
+      else {
+        if (run.length >= 2) runs.push(run)
+        run = [projected[i]]
+      }
+    }
+    if (run.length >= 2) runs.push(run)
+    for (const row of runs) {
+      const pitch = rowPitchFeet('strings')
+      const midF = row.reduce((sum, item) => sum + item.f, 0) / row.length
+      const midL = row.reduce((sum, item) => sum + item.l, 0) / row.length
+      row.forEach((item, index) => {
+        const f = midF + (index - (row.length - 1) / 2) * pitch
+        item.p.x = A.front.x * f + A.right.x * midL
+        item.p.y = A.front.y * f + A.right.y * midL
+        locked.add(item.p.id)
+      })
+    }
+  }
+  return locked
 }
 
 function canNudge(p: Placement, limited: boolean, chosen: Set<string>): boolean {

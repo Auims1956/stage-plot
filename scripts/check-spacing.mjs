@@ -126,12 +126,16 @@ function realChain(ids, axis, target, label) {
     check(`${label} ${i}`, errIn <= 1, `${value.toFixed(3)} ft vs ${target} (${errIn.toFixed(2)} in)`)
   }
 }
-realChain(
-  ['eaf2c251-bbcb-47b0-bacc-f59dc1d64e0f', 'b22bedee-7a63-425e-bc56-0ac047e8b830', 'd39eaa4e-96ac-4f58-8721-34cf9a6cba2f', 'e93594fa-1c76-4b38-a657-55c1ec90c01b'],
-  'row',
-  5,
-  'alan front violins',
-)
+const frontIds = ['eaf2c251-bbcb-47b0-bacc-f59dc1d64e0f', 'b22bedee-7a63-425e-bc56-0ac047e8b830', 'd39eaa4e-96ac-4f58-8721-34cf9a6cba2f', 'e93594fa-1c76-4b38-a657-55c1ec90c01b']
+realChain(frontIds, 'row', 5, 'alan front violins')
+const frontGaps = []
+for (let i = 0; i < frontIds.length - 1; i++) {
+  const gap = axisGap(realById.get(frontIds[i]), realById.get(frontIds[i + 1]))
+  frontGaps.push(gap)
+  check(`alan front lateral ${i}`, gap.lateral < 0.08, `${gap.lateral.toFixed(3)} ft`)
+}
+const frontSpread = Math.max(...frontGaps.map((g) => g.forward)) - Math.min(...frontGaps.map((g) => g.forward))
+check('alan front gaps equal', frontSpread < 0.04, `${frontSpread.toFixed(3)} ft`)
 realChain(
   ['6953126b-f6bc-4998-8641-01ffba032446', '9b2be51a-d58c-4af6-b7d5-b272d5d68aed', '283eec12-f81f-4086-92d3-86690951509d'],
   'row',

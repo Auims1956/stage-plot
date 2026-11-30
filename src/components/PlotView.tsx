@@ -1,5 +1,5 @@
 import { deskParts, isDesk, playerStand } from '../desks'
-import { iconBox, iconDataUrl, iconMeta, resolveIconId, seatedImageBox } from '../icons/library'
+import { conductorFeetPerUnit, iconBox, iconDataUrl, iconMeta, resolveIconId, seatedImageBox } from '../icons/library'
 import { chairDepthFeet, chairWidthFeet, familyOf, standFromChairFrontFeet } from '../spacingRules'
 import {
   blockZone,
@@ -257,7 +257,7 @@ function ChairGlyph({ id, owner }: { id: string; owner: string }) {
   const image = seatedImageBox(meta, w, d)
   return (
     <g>
-      <rect className="chair-outline" data-owner={owner} x={-w / 2} y={-d / 2} width={w} height={d} fill="none" stroke="#111" strokeWidth={0.035} />
+      <rect className="chair-outline" data-owner={owner} x={-w / 2} y={-d / 2} width={w} height={d} fill="none" stroke="none" />
       <image href={href} x={image.x} y={image.y} width={image.w} height={image.h} />
     </g>
   )
@@ -270,7 +270,7 @@ function StandGlyph({ id, owner }: { id: string; owner: string }) {
   const near = chairDepthFeet(family) / 2 + standFromChairFrontFeet(family)
   return (
     <g className="stand-outline" data-owner={owner} transform={`translate(0 ${near})`}>
-      <rect x={-STAND_WIDTH / 2} y={0} width={STAND_WIDTH} height={1} fill="none" stroke="#111" strokeWidth={0.03} />
+      <rect x={-STAND_WIDTH / 2} y={0} width={STAND_WIDTH} height={1} fill="none" stroke="none" />
       <g transform="translate(0 0.5) rotate(180)">
         <image href={href} x={-STAND_WIDTH / 2} y={-0.5} width={STAND_WIDTH} height={1} />
       </g>
@@ -326,11 +326,11 @@ function ConductorUnit({ x, y, rotation, frame }: { x: number; y: number; rotati
   const meta = iconMeta('conductor')
   const href = iconDataUrl('conductor')
   if (!meta || !href) return null
-  const box = iconBox(meta)
+  const fpu = conductorFeetPerUnit()
   const loc = toLocal(frame, x, y)
   return (
     <g transform={`translate(${loc.x} ${loc.y}) rotate(${rotation + meta.baseRotation})`}>
-      <image href={href} x={-box.ax} y={-box.ay} width={box.w} height={box.h} />
+      <image href={href} x={-meta.anchorX * fpu} y={-meta.anchorY * fpu} width={meta.vbW * fpu} height={meta.vbH * fpu} />
     </g>
   )
 }
