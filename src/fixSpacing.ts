@@ -10,11 +10,12 @@ import type { Placement, Plot } from './types'
  * Rotations are not touched. Conductor, piano, harp, timpani, and percussion stay put.
  */
 
-const MAX_NEIGHBOR_FEET = 14
+const MAX_NEIGHBOR_FEET = 30
 const TOLERANCE_FEET = 0.5 / 12
 
 interface Body {
   id: string
+  section: string
   x: number
   y: number
   rotation: number
@@ -29,9 +30,29 @@ export function fixSpacing(plot: Plot, selectedIds: string[]): { plot: Plot; mov
   const movable = new Set(
     placements.filter((p) => canNudge(p, limited, chosen)).map((p) => p.id),
   )
-  const links = lockNeighbors(placements.filter((p) => movable.has(p.id)))
+  const scope = placements.filter((p) => movable.has(p.id))
+  for (let pass = 0; pass < 6; pass++) {
+    const snapshot = placements.map((p) => ({ id: p.id, x: p.x, y: p.y }))
+    relax(placements, movable, lockNeighbors(scope))
+    let passMove = 0
+    for (const placement of placements) {
+      const was = snapshot.find((p) => p.id === placement.id)
+      if (was) passMove = Math.max(passMove, Math.hypot(placement.x - was.x, placement.y - was.y))
+    }
+    if (passMove < 0.02) break
+  }
 
-  for (let iter = 0; iter < 48; iter++) {
+  const movedIds = placements
+    .filter((p) => {
+      const before = plot.placements.find((q) => q.id === p.id)
+      return !!before && Math.hypot(p.x - before.x, p.y - before.y) > 0.02
+    })
+    .map((p) => p.id)
+  return { plot: { ...plot, placements }, movedIds }
+}
+
+function relax(placements: Placement[], movable: Set<string>, links: Link[]) {
+  for (let iter = 0; iter < 64; iter++) {
     const byId = new Map(placements.map((p) => [p.id, p]))
     const delta = new Map<string, { x: number; y: number; n: number }>()
     const add = (id: string, dx: number, dy: number) => {
@@ -69,14 +90,6 @@ export function fixSpacing(plot: Plot, selectedIds: string[]): { plot: Plot; mov
       placement.y += step.y / step.n
     }
   }
-
-  const movedIds = placements
-    .filter((p) => {
-      const before = plot.placements.find((q) => q.id === p.id)
-      return !!before && Math.hypot(p.x - before.x, p.y - before.y) > 0.02
-    })
-    .map((p) => p.id)
-  return { plot: { ...plot, placements }, movedIds }
 }
 
 function canNudge(p: Placement, limited: boolean, chosen: Set<string>): boolean {
@@ -101,6 +114,7 @@ function lockNeighbors(placements: Placement[]): Link[] {
     if (!family) continue
     bodies.push({
       id: placement.id,
+      section: placement.section.trim() || placement.instrumentId,
       x: placement.x,
       y: placement.y,
       rotation: placement.rotation,
@@ -108,19 +122,10 @@ function lockNeighbors(placements: Placement[]): Link[] {
       desk: isDesk(placement.instrumentId),
     })
   }
-  const bySection = new Map<string, Body[]>()
-  for (const body of bodies) {
-    const placement = placements.find((p) => p.id === body.id)!
-    const key = placement.section.trim() || placement.instrumentId
-    const list = bySection.get(key)
-    if (list) list.push(body)
-    else bySection.set(key, [body])
-  }
   const links: Link[] = []
   const seen = new Set<string>()
-  for (const group of bySection.values()) {
-    for (const a of group) {
-      let side: Body | null = null
+  for (const a of bodies) {
+    let side: Body | null = null
       let sideGap = Infinity
       let sideNeg: Body | null = null
       let sideNegGap = Infinity
@@ -129,16 +134,18 @@ function lockNeighbors(placements: Placement[]): Link[] {
       let back: Body | null = null
       let backGap = Infinity
       const A = axes(a.rotation)
-      for (const b of group) {
+      for (const b of bodies) {
         if (b.id === a.id) continue
         const dx = b.x - a.x
         const dy = b.y - a.y
+        const apart = Math.hypot(dx, dy)
+        if (a.section !== b.section && apart > 7) continue
         const lateral = dx * A.right.x + dy * A.right.y
         const forward = dx * A.front.x + dy * A.front.y
         const absL = Math.abs(lateral)
         const absF = Math.abs(forward)
         if (absL < 0.2 && absF < 0.2) continue
-        if (absL >= absF && absL <= MAX_NEIGHBOR_FEET) {
+        if (absL >= absF && absL <= MAX_NEIGHBOR_FEET && !someoneBetween(bodies, a, b, 'side')) {
           if (lateral > 0 && absL < sideGap) {
             side = b
             sideGap = absL
@@ -147,7 +154,7 @@ function lockNeighbors(placements: Placement[]): Link[] {
             sideNeg = b
             sideNegGap = absL
           }
-        } else if (absF > absL && absF <= MAX_NEIGHBOR_FEET) {
+        } else if (absF > absL && absF <= MAX_NEIGHBOR_FEET && !someoneBetween(bodies, a, b, 'row')) {
           if (forward > 0 && absF < frontGap) {
             front = b
             frontGap = absF
@@ -162,9 +169,35 @@ function lockNeighbors(placements: Placement[]): Link[] {
       if (sideNeg) remember(links, seen, a, sideNeg, 'side')
       if (front) remember(links, seen, a, front, 'row')
       if (back) remember(links, seen, a, back, 'row')
-    }
   }
   return links
+}
+
+function someoneBetween(bodies: Body[], a: Body, b: Body, axis: 'side' | 'row'): boolean {
+  const A = axes(a.rotation)
+  const along = (body: Body) => {
+    const dx = body.x - a.x
+    const dy = body.y - a.y
+    return axis === 'side'
+      ? dx * A.right.x + dy * A.right.y
+      : dx * A.front.x + dy * A.front.y
+  }
+  const across = (body: Body) => {
+    const dx = body.x - a.x
+    const dy = body.y - a.y
+    return axis === 'side'
+      ? dx * A.front.x + dy * A.front.y
+      : dx * A.right.x + dy * A.right.y
+  }
+  const target = along(b)
+  const slack = Math.abs(across(b)) + 4
+  for (const other of bodies) {
+    if (other.id === a.id || other.id === b.id) continue
+    const slot = along(other)
+    if (Math.sign(slot) !== Math.sign(target) || Math.sign(slot) === 0) continue
+    if (Math.abs(slot) < Math.abs(target) - 0.3 && Math.abs(across(other)) < slack) return true
+  }
+  return false
 }
 
 function remember(links: Link[], seen: Set<string>, a: Body, b: Body, axis: 'side' | 'row') {

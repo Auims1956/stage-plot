@@ -620,10 +620,16 @@ export function resolveSpacing(
     const forward = dot(ox, oy, A.front)
     const absL = Math.abs(lateral)
     const absF = Math.abs(forward)
-    if (absF < spec.depth.value * 0.62 && absL < spec.width.value + spec.extraRight + 1) {
-      let target = spec.width.value
+    const otherSpec = specOf(specs, other.instrumentId)
+    const sideBase = Math.max(spec.width.value, otherSpec.width.value)
+    const sideTarget =
+      sideBase +
+      (isDesk(primary.instrumentId) ? sideBase / 2 : 0) +
+      (isDesk(other.instrumentId) ? sideBase / 2 : 0)
+    if (absF < spec.depth.value * 0.62 && absL < sideTarget + spec.extraRight + 1) {
+      let target = sideTarget
       if (lateral > 0) target += spec.extraRight
-      const minNeed = spec.width.min + (lateral > 0 ? spec.extraRight : 0)
+      const minNeed = sideTarget + (lateral > 0 ? spec.extraRight : 0)
       if (absL < minNeed && absL > 0.2) {
         const sign = lateral === 0 ? 1 : Math.sign(lateral)
         const push = (minNeed - absL) * sign

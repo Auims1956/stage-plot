@@ -463,7 +463,7 @@ function applyUniversalSpacing(spec: InstrumentSpec): InstrumentSpec {
     width: fixedRange(sideCenterFeet(family)),
     depth: fixedRange(rowPitchFeet(family)),
     standDistance: standFromChairFrontFeet(family),
-    spaceMode: spec.id.endsWith('-desk') ? 'none' : 'row',
+    spaceMode: 'row',
     notes: familyNote(family),
   }
 }

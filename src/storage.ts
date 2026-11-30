@@ -160,12 +160,15 @@ function mergeSpecs(incoming: InstrumentSpec[] | undefined): InstrumentSpec[] {
           width: { ...factory.width },
           depth: { ...factory.depth },
           standDistance: factory.standDistance,
+          spaceMode: 'row',
           extraRight: 0,
           bellBack: 0,
           bellRight: 0,
           slideFront: 0,
         }
       }
+      // A saved spaceMode of "none" used to take desks out of Fix spacing.
+      return { ...merged, spaceMode: 'row' }
     }
     return merged
   })
