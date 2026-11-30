@@ -1,0 +1,4087 @@
+{
+  "format": "nashville-music-scoring-stage-plot",
+  "version": 1,
+  "defaults": [
+    {
+      "id": "violin",
+      "name": "Violin",
+      "short": "VIOLIN",
+      "category": "strings",
+      "width": {
+        "min": 3.5,
+        "max": 3.5,
+        "value": 3.5
+      },
+      "depth": {
+        "min": 5,
+        "max": 5,
+        "value": 5
+      },
+      "area": {
+        "min": 15,
+        "max": 18,
+        "value": 16.5
+      },
+      "standDistance": 2,
+      "extraRight": 0,
+      "bellBack": 0,
+      "bellRight": 0,
+      "slideFront": 0,
+      "playersPerStand": 2,
+      "usesStand": true,
+      "spaceMode": "row",
+      "notes": "Stand partners share one stand. Chairs angle inward toward the conductor."
+    },
+    {
+      "id": "violin-female",
+      "name": "Violin (female)",
+      "short": "VIOLIN",
+      "category": "strings",
+      "width": {
+        "min": 3.5,
+        "max": 3.5,
+        "value": 3.5
+      },
+      "depth": {
+        "min": 5,
+        "max": 5,
+        "value": 5
+      },
+      "area": {
+        "min": 15,
+        "max": 18,
+        "value": 16.5
+      },
+      "standDistance": 2,
+      "extraRight": 0,
+      "bellBack": 0,
+      "bellRight": 0,
+      "slideFront": 0,
+      "playersPerStand": 2,
+      "usesStand": true,
+      "spaceMode": "row",
+      "notes": "Same spacing as violin. Use either figure in a violin section."
+    },
+    {
+      "id": "viola",
+      "name": "Viola",
+      "short": "VIOLA",
+      "category": "strings",
+      "width": {
+        "min": 3.5,
+        "max": 3.5,
+        "value": 3.5
+      },
+      "depth": {
+        "min": 5,
+        "max": 5,
+        "value": 5
+      },
+      "area": {
+        "min": 15,
+        "max": 18,
+        "value": 16.5
+      },
+      "standDistance": 2,
+      "extraRight": 0,
+      "bellBack": 0,
+      "bellRight": 0,
+      "slideFront": 0,
+      "playersPerStand": 2,
+      "usesStand": true,
+      "spaceMode": "row",
+      "notes": "Same footprint family as the violins."
+    },
+    {
+      "id": "cello",
+      "name": "Cello",
+      "short": "CELLO",
+      "category": "strings",
+      "width": {
+        "min": 3.5,
+        "max": 3.5,
+        "value": 3.5
+      },
+      "depth": {
+        "min": 5,
+        "max": 5,
+        "value": 5
+      },
+      "area": {
+        "min": 20,
+        "max": 25,
+        "value": 22.5
+      },
+      "standDistance": 2,
+      "extraRight": 0,
+      "bellBack": 0,
+      "bellRight": 0,
+      "slideFront": 0,
+      "playersPerStand": 2,
+      "usesStand": true,
+      "spaceMode": "row",
+      "notes": "Wider than violins. Row spacing is 5 ft."
+    },
+    {
+      "id": "violin-desk",
+      "name": "Violin desk",
+      "short": "VN DESK",
+      "category": "strings",
+      "width": {
+        "min": 3.5,
+        "max": 3.5,
+        "value": 3.5
+      },
+      "depth": {
+        "min": 5,
+        "max": 5,
+        "value": 5
+      },
+      "area": {
+        "min": 15,
+        "max": 18,
+        "value": 16.5
+      },
+      "standDistance": 2,
+      "extraRight": 0,
+      "bellBack": 0,
+      "bellRight": 0,
+      "slideFront": 0,
+      "playersPerStand": 2,
+      "usesStand": false,
+      "spaceMode": "none",
+      "notes": "Two violins and one shared stand. Side spacing follows the violin default."
+    },
+    {
+      "id": "viola-desk",
+      "name": "Viola desk",
+      "short": "VA DESK",
+      "category": "strings",
+      "width": {
+        "min": 3.5,
+        "max": 3.5,
+        "value": 3.5
+      },
+      "depth": {
+        "min": 5,
+        "max": 5,
+        "value": 5
+      },
+      "area": {
+        "min": 15,
+        "max": 18,
+        "value": 16.5
+      },
+      "standDistance": 2,
+      "extraRight": 0,
+      "bellBack": 0,
+      "bellRight": 0,
+      "slideFront": 0,
+      "playersPerStand": 2,
+      "usesStand": false,
+      "spaceMode": "none",
+      "notes": "Two violas and one shared stand. Side spacing follows the viola default."
+    },
+    {
+      "id": "cello-desk",
+      "name": "Cello desk",
+      "short": "VC DESK",
+      "category": "strings",
+      "width": {
+        "min": 3.5,
+        "max": 3.5,
+        "value": 3.5
+      },
+      "depth": {
+        "min": 5,
+        "max": 5,
+        "value": 5
+      },
+      "area": {
+        "min": 20,
+        "max": 25,
+        "value": 22.5
+      },
+      "standDistance": 2,
+      "extraRight": 0,
+      "bellBack": 0,
+      "bellRight": 0,
+      "slideFront": 0,
+      "playersPerStand": 2,
+      "usesStand": false,
+      "spaceMode": "none",
+      "notes": "Two cellos and one shared stand. Side spacing follows the cello default."
+    },
+    {
+      "id": "string-bass",
+      "name": "Double bass",
+      "short": "BASS",
+      "category": "strings",
+      "width": {
+        "min": 4,
+        "max": 4,
+        "value": 4
+      },
+      "depth": {
+        "min": 5,
+        "max": 5,
+        "value": 5
+      },
+      "area": {
+        "min": 25,
+        "max": 30,
+        "value": 27.5
+      },
+      "standDistance": 2,
+      "extraRight": 0,
+      "bellBack": 0,
+      "bellRight": 0,
+      "slideFront": 0,
+      "playersPerStand": 1,
+      "usesStand": true,
+      "spaceMode": "row",
+      "notes": "Standing player. One player per stand."
+    },
+    {
+      "id": "flute",
+      "name": "Flute",
+      "short": "FLUTE",
+      "category": "woodwinds",
+      "width": {
+        "min": 3.5,
+        "max": 3.5,
+        "value": 3.5
+      },
+      "depth": {
+        "min": 4.5,
+        "max": 4.5,
+        "value": 4.5
+      },
+      "area": {
+        "min": 15,
+        "max": 18,
+        "value": 16.5
+      },
+      "standDistance": 1.5,
+      "extraRight": 0,
+      "bellBack": 0,
+      "bellRight": 0,
+      "slideFront": 0,
+      "playersPerStand": 1,
+      "usesStand": true,
+      "spaceMode": "row",
+      "notes": "Extra 6\u201312 in (default 9 in) to the player\u2019s right for the footjoint."
+    },
+    {
+      "id": "oboe",
+      "name": "Oboe",
+      "short": "OBOE",
+      "category": "woodwinds",
+      "width": {
+        "min": 3.5,
+        "max": 3.5,
+        "value": 3.5
+      },
+      "depth": {
+        "min": 4.5,
+        "max": 4.5,
+        "value": 4.5
+      },
+      "area": {
+        "min": 15,
+        "max": 18,
+        "value": 16.5
+      },
+      "standDistance": 1.5,
+      "extraRight": 0,
+      "bellBack": 0,
+      "bellRight": 0,
+      "slideFront": 0,
+      "playersPerStand": 1,
+      "usesStand": true,
+      "spaceMode": "row",
+      "notes": "Woodwind row spacing."
+    },
+    {
+      "id": "clarinet",
+      "name": "Clarinet",
+      "short": "CLARINET",
+      "category": "woodwinds",
+      "width": {
+        "min": 3.5,
+        "max": 3.5,
+        "value": 3.5
+      },
+      "depth": {
+        "min": 4.5,
+        "max": 4.5,
+        "value": 4.5
+      },
+      "area": {
+        "min": 15,
+        "max": 18,
+        "value": 16.5
+      },
+      "standDistance": 1.5,
+      "extraRight": 0,
+      "bellBack": 0,
+      "bellRight": 0,
+      "slideFront": 0,
+      "playersPerStand": 1,
+      "usesStand": true,
+      "spaceMode": "row",
+      "notes": "Woodwind row spacing."
+    },
+    {
+      "id": "bass-clarinet",
+      "name": "Bass clarinet",
+      "short": "BASS CLARINET",
+      "category": "woodwinds",
+      "width": {
+        "min": 3.5,
+        "max": 3.5,
+        "value": 3.5
+      },
+      "depth": {
+        "min": 4.5,
+        "max": 4.5,
+        "value": 4.5
+      },
+      "area": {
+        "min": 15,
+        "max": 18,
+        "value": 16.5
+      },
+      "standDistance": 1.5,
+      "extraRight": 0,
+      "bellBack": 0,
+      "bellRight": 0,
+      "slideFront": 0,
+      "playersPerStand": 1,
+      "usesStand": true,
+      "spaceMode": "row",
+      "notes": "Woodwind spacing. The bell curves beside the player."
+    },
+    {
+      "id": "bassoon",
+      "name": "Bassoon",
+      "short": "BASSOON",
+      "category": "woodwinds",
+      "width": {
+        "min": 3.5,
+        "max": 3.5,
+        "value": 3.5
+      },
+      "depth": {
+        "min": 4.5,
+        "max": 4.5,
+        "value": 4.5
+      },
+      "area": {
+        "min": 15,
+        "max": 18,
+        "value": 16.5
+      },
+      "standDistance": 1.5,
+      "extraRight": 0,
+      "bellBack": 0,
+      "bellRight": 0,
+      "slideFront": 0,
+      "playersPerStand": 1,
+      "usesStand": true,
+      "spaceMode": "row",
+      "notes": "Woodwind spacing."
+    },
+    {
+      "id": "contrabassoon",
+      "name": "Contrabassoon",
+      "short": "CONTRABASSOON",
+      "category": "woodwinds",
+      "width": {
+        "min": 3.5,
+        "max": 3.5,
+        "value": 3.5
+      },
+      "depth": {
+        "min": 4.5,
+        "max": 4.5,
+        "value": 4.5
+      },
+      "area": {
+        "min": 15,
+        "max": 18,
+        "value": 16.5
+      },
+      "standDistance": 1.5,
+      "extraRight": 0,
+      "bellBack": 0,
+      "bellRight": 0,
+      "slideFront": 0,
+      "playersPerStand": 1,
+      "usesStand": true,
+      "spaceMode": "row",
+      "notes": "Woodwind spacing. The coil needs the full width."
+    },
+    {
+      "id": "horn",
+      "name": "Horn",
+      "short": "HORN",
+      "category": "brass",
+      "width": {
+        "min": 3.5,
+        "max": 3.5,
+        "value": 3.5
+      },
+      "depth": {
+        "min": 4.5,
+        "max": 4.5,
+        "value": 4.5
+      },
+      "area": {
+        "min": 18,
+        "max": 25,
+        "value": 21.5
+      },
+      "standDistance": 1.5,
+      "extraRight": 0,
+      "bellBack": 0,
+      "bellRight": 0,
+      "slideFront": 0,
+      "playersPerStand": 1,
+      "usesStand": true,
+      "spaceMode": "row",
+      "notes": "2\u20133 ft of open air behind and to the right of the bell. Default is 2.5 ft."
+    },
+    {
+      "id": "trumpet",
+      "name": "Trumpet",
+      "short": "TRUMPET",
+      "category": "brass",
+      "width": {
+        "min": 3.5,
+        "max": 3.5,
+        "value": 3.5
+      },
+      "depth": {
+        "min": 5,
+        "max": 5,
+        "value": 5
+      },
+      "area": {
+        "min": 18,
+        "max": 25,
+        "value": 21.5
+      },
+      "standDistance": 2,
+      "extraRight": 0,
+      "bellBack": 0,
+      "bellRight": 0,
+      "slideFront": 0,
+      "playersPerStand": 1,
+      "usesStand": true,
+      "spaceMode": "row",
+      "notes": "Shared brass spacing with horns and tubas."
+    },
+    {
+      "id": "trombone",
+      "name": "Trombone",
+      "short": "TROMBONE",
+      "category": "brass",
+      "width": {
+        "min": 3.5,
+        "max": 3.5,
+        "value": 3.5
+      },
+      "depth": {
+        "min": 5,
+        "max": 5,
+        "value": 5
+      },
+      "area": {
+        "min": 22,
+        "max": 28,
+        "value": 25
+      },
+      "standDistance": 2,
+      "extraRight": 0,
+      "bellBack": 0,
+      "bellRight": 0,
+      "slideFront": 0,
+      "playersPerStand": 1,
+      "usesStand": true,
+      "spaceMode": "row",
+      "notes": "Row depth leaves room for 7th-position slide. The amber zone in front is the slide."
+    },
+    {
+      "id": "tuba",
+      "name": "Tuba",
+      "short": "TUBA",
+      "category": "brass",
+      "width": {
+        "min": 3.5,
+        "max": 3.5,
+        "value": 3.5
+      },
+      "depth": {
+        "min": 5,
+        "max": 5,
+        "value": 5
+      },
+      "area": {
+        "min": 18,
+        "max": 25,
+        "value": 21.5
+      },
+      "standDistance": 2,
+      "extraRight": 0,
+      "bellBack": 0,
+      "bellRight": 0,
+      "slideFront": 0,
+      "playersPerStand": 1,
+      "usesStand": true,
+      "spaceMode": "row",
+      "notes": "Shared brass spacing with horns and trumpets."
+    },
+    {
+      "id": "timpani",
+      "name": "Timpani",
+      "short": "TIMPANI",
+      "category": "percussion",
+      "width": {
+        "min": 8,
+        "max": 10,
+        "value": 8
+      },
+      "depth": {
+        "min": 6,
+        "max": 8,
+        "value": 6
+      },
+      "area": {
+        "min": 48,
+        "max": 80,
+        "value": 48
+      },
+      "standDistance": 0,
+      "playersPerStand": 1,
+      "usesStand": false,
+      "extraRight": 0,
+      "bellBack": 0,
+      "bellRight": 0,
+      "slideFront": 0,
+      "spaceMode": "block",
+      "notes": "Set of 4. Minimum arc is 8 \u00d7 6 ft. Drums are drawn at real diameters."
+    },
+    {
+      "id": "snare-drum",
+      "name": "Snare drum",
+      "short": "SNARE",
+      "category": "percussion",
+      "width": {
+        "min": 3.5,
+        "max": 4.5,
+        "value": 4
+      },
+      "depth": {
+        "min": 3.5,
+        "max": 4.5,
+        "value": 4
+      },
+      "area": {
+        "min": 12,
+        "max": 20,
+        "value": 16
+      },
+      "standDistance": 0,
+      "playersPerStand": 1,
+      "usesStand": false,
+      "extraRight": 0,
+      "bellBack": 0,
+      "bellRight": 0,
+      "slideFront": 0,
+      "spaceMode": "row",
+      "notes": "Estimated. Not in the studio spacing table \u2014 edit to taste."
+    },
+    {
+      "id": "bass-drum",
+      "name": "Bass drum",
+      "short": "BASS DRUM",
+      "category": "percussion",
+      "width": {
+        "min": 4.5,
+        "max": 5.5,
+        "value": 5
+      },
+      "depth": {
+        "min": 4.5,
+        "max": 5.5,
+        "value": 5
+      },
+      "area": {
+        "min": 20,
+        "max": 30,
+        "value": 25
+      },
+      "standDistance": 0,
+      "playersPerStand": 1,
+      "usesStand": false,
+      "extraRight": 0,
+      "bellBack": 0,
+      "bellRight": 0,
+      "slideFront": 0,
+      "spaceMode": "row",
+      "notes": "Estimated concert bass drum. Edit to taste."
+    },
+    {
+      "id": "cymbals",
+      "name": "Cymbals",
+      "short": "CYMBALS",
+      "category": "percussion",
+      "width": {
+        "min": 3,
+        "max": 4,
+        "value": 3.5
+      },
+      "depth": {
+        "min": 3,
+        "max": 4,
+        "value": 3.5
+      },
+      "area": {
+        "min": 10,
+        "max": 16,
+        "value": 13
+      },
+      "standDistance": 0,
+      "playersPerStand": 1,
+      "usesStand": false,
+      "extraRight": 0,
+      "bellBack": 0,
+      "bellRight": 0,
+      "slideFront": 0,
+      "spaceMode": "row",
+      "notes": "Estimated. Edit to taste."
+    },
+    {
+      "id": "marimba",
+      "name": "Marimba",
+      "short": "MARIMBA",
+      "category": "percussion",
+      "width": {
+        "min": 8,
+        "max": 9.5,
+        "value": 8.5
+      },
+      "depth": {
+        "min": 4.2,
+        "max": 5.5,
+        "value": 4.8
+      },
+      "area": {
+        "min": 34,
+        "max": 52,
+        "value": 41
+      },
+      "standDistance": 0,
+      "playersPerStand": 1,
+      "usesStand": false,
+      "extraRight": 0,
+      "bellBack": 0,
+      "bellRight": 0,
+      "slideFront": 0,
+      "spaceMode": "block",
+      "notes": "Estimated 4.3-octave marimba. The section total is set on the percussion area."
+    },
+    {
+      "id": "percussion-area",
+      "name": "Percussion area",
+      "short": "PERCUSSION",
+      "category": "percussion",
+      "width": {
+        "min": 12,
+        "max": 20,
+        "value": 18
+      },
+      "depth": {
+        "min": 10,
+        "max": 16,
+        "value": 12.5
+      },
+      "area": {
+        "min": 150,
+        "max": 300,
+        "value": 225
+      },
+      "standDistance": 0,
+      "playersPerStand": 1,
+      "usesStand": false,
+      "extraRight": 0,
+      "bellBack": 0,
+      "bellRight": 0,
+      "slideFront": 0,
+      "spaceMode": "block",
+      "notes": "Section zone, 150\u2013300 sq ft. Resize it on the plot. Drag instruments inside it."
+    },
+    {
+      "id": "harp",
+      "name": "Harp",
+      "short": "HARP",
+      "category": "keyboards",
+      "width": {
+        "min": 5,
+        "max": 5,
+        "value": 5
+      },
+      "depth": {
+        "min": 6,
+        "max": 6,
+        "value": 6
+      },
+      "area": {
+        "min": 30,
+        "max": 30,
+        "value": 30
+      },
+      "standDistance": 0,
+      "playersPerStand": 1,
+      "usesStand": false,
+      "extraRight": 0,
+      "bellBack": 0,
+      "bellRight": 0,
+      "slideFront": 0,
+      "spaceMode": "block",
+      "notes": "5 \u00d7 6 ft including bench and pedal clearance."
+    },
+    {
+      "id": "piano",
+      "name": "Concert grand",
+      "short": "PIANO",
+      "category": "keyboards",
+      "width": {
+        "min": 10,
+        "max": 10,
+        "value": 10
+      },
+      "depth": {
+        "min": 10,
+        "max": 10,
+        "value": 10
+      },
+      "area": {
+        "min": 100,
+        "max": 100,
+        "value": 100
+      },
+      "standDistance": 0,
+      "playersPerStand": 1,
+      "usesStand": false,
+      "extraRight": 0,
+      "bellBack": 0,
+      "bellRight": 0,
+      "slideFront": 0,
+      "spaceMode": "block",
+      "notes": "9-ft grand. The 10 \u00d7 10 ft zone includes open lid, bench, and sightlines. The drawing is life size."
+    },
+    {
+      "id": "music-stand",
+      "name": "Music stand",
+      "short": "STAND",
+      "category": "other",
+      "width": {
+        "min": 1.6666666666666667,
+        "max": 1.6666666666666667,
+        "value": 1.667
+      },
+      "depth": {
+        "min": 1.5,
+        "max": 1.5,
+        "value": 1.5
+      },
+      "area": {
+        "min": 2.5,
+        "max": 2.5,
+        "value": 2.5
+      },
+      "standDistance": 0,
+      "playersPerStand": 1,
+      "usesStand": false,
+      "extraRight": 0,
+      "bellBack": 0,
+      "bellRight": 0,
+      "slideFront": 0,
+      "spaceMode": "none",
+      "notes": "Desk is 20 inches wide. Shared string stands are drawn automatically."
+    },
+    {
+      "id": "conductor-unit",
+      "name": "Conductor",
+      "short": "CONDUCTOR",
+      "category": "other",
+      "width": {
+        "min": 4,
+        "max": 4,
+        "value": 4
+      },
+      "depth": {
+        "min": 6.5,
+        "max": 6.5,
+        "value": 6.5
+      },
+      "area": {
+        "min": 26,
+        "max": 26,
+        "value": 26
+      },
+      "standDistance": 0,
+      "playersPerStand": 1,
+      "usesStand": false,
+      "extraRight": 0,
+      "bellBack": 0,
+      "bellRight": 0,
+      "slideFront": 0,
+      "spaceMode": "none",
+      "notes": "Podium, conductor, and 30-inch score stand. Players aim at this point. It stays on every plot."
+    }
+  ],
+  "plots": [
+    {
+      "id": "0fb1196e-042e-49d2-9d22-08ee27db3a73",
+      "name": "Untitled session",
+      "updatedAt": "2026-11-30T05:37:05.142Z",
+      "stage": {
+        "width": 80,
+        "depth": 40,
+        "units": "ft",
+        "shape": "rectangle",
+        "frontWidth": 80,
+        "curve": 0,
+        "grid": 1,
+        "showGrid": true,
+        "risers": []
+      },
+      "placements": [
+        {
+          "id": "8fa121f2-1b23-4814-8784-4023a281ca3f",
+          "instrumentId": "conductor-unit",
+          "x": 40,
+          "y": 6,
+          "rotation": 180,
+          "faceConductor": false,
+          "section": "",
+          "standId": null
+        },
+        {
+          "id": "e93594fa-1c76-4b38-a657-55c1ec90c01b",
+          "instrumentId": "violin-desk",
+          "x": 31,
+          "y": 7,
+          "rotation": -90.34882837404434,
+          "faceConductor": false,
+          "section": "1st Violin",
+          "standId": null
+        },
+        {
+          "id": "d39eaa4e-96ac-4f58-8721-34cf9a6cba2f",
+          "instrumentId": "violin-desk",
+          "x": 24,
+          "y": 7,
+          "rotation": -90.34882837404434,
+          "faceConductor": false,
+          "section": "1st Violin",
+          "standId": null
+        },
+        {
+          "id": "b22bedee-7a63-425e-bc56-0ac047e8b830",
+          "instrumentId": "violin-desk",
+          "x": 17,
+          "y": 7,
+          "rotation": -90.34882837404434,
+          "faceConductor": false,
+          "section": "1st Violin",
+          "standId": null
+        },
+        {
+          "id": "c5fdcbb1-d95a-49f4-84ee-6810427c4048",
+          "instrumentId": "violin-desk",
+          "x": 35,
+          "y": 14,
+          "rotation": -34.92108629668303,
+          "faceConductor": false,
+          "section": "1st Violin",
+          "standId": null
+        },
+        {
+          "id": "9dff6657-e687-4e42-b6f8-cd20c92c2b89",
+          "instrumentId": "flute",
+          "x": 30,
+          "y": 28,
+          "rotation": -1.1195925167040914,
+          "faceConductor": false,
+          "section": "Flute",
+          "standId": null
+        },
+        {
+          "id": "74e8787e-cd68-4b28-ba6b-b0010ceecae4",
+          "instrumentId": "oboe",
+          "x": 34,
+          "y": 28,
+          "rotation": -0.03340978371184876,
+          "faceConductor": false,
+          "section": "Oboe",
+          "standId": null
+        },
+        {
+          "id": "bdb9e981-39a9-4355-bac3-bb16c431b1e6",
+          "instrumentId": "violin-desk",
+          "x": 17,
+          "y": 16,
+          "rotation": -51.958813174272166,
+          "faceConductor": false,
+          "section": "1st Violin",
+          "standId": null
+        },
+        {
+          "id": "eaf2c251-bbcb-47b0-bacc-f59dc1d64e0f",
+          "instrumentId": "violin-desk",
+          "x": 7,
+          "y": 7,
+          "rotation": -90.34882837404434,
+          "faceConductor": false,
+          "section": "1st Violin",
+          "standId": null
+        },
+        {
+          "id": "fbb44d3f-f168-4a35-9036-a5fbf3de307d",
+          "instrumentId": "violin-desk",
+          "x": 26,
+          "y": 15,
+          "rotation": -47.95807711174855,
+          "faceConductor": false,
+          "section": "1st Violin",
+          "standId": null
+        },
+        {
+          "id": "af29a725-f85a-4a4b-a09d-548b4b72809f",
+          "instrumentId": "viola-desk",
+          "x": 44,
+          "y": 14,
+          "rotation": 26.56505117707799,
+          "faceConductor": true,
+          "section": "Viola",
+          "standId": null
+        },
+        {
+          "id": "6953126b-f6bc-4998-8641-01ffba032446",
+          "instrumentId": "cello-desk",
+          "x": 49,
+          "y": 7,
+          "rotation": 88.08728603627691,
+          "faceConductor": false,
+          "section": "Cello",
+          "standId": null
+        },
+        {
+          "id": "6a419d0d-5e4f-4edb-a336-807a7e355157",
+          "instrumentId": "viola-desk",
+          "x": 48,
+          "y": 20,
+          "rotation": 29.744881296942225,
+          "faceConductor": true,
+          "section": "Viola",
+          "standId": null
+        },
+        {
+          "id": "da993ea1-0516-422b-98ba-79a487e3ec52",
+          "instrumentId": "viola-desk",
+          "x": 53,
+          "y": 14,
+          "rotation": 58.392497753751094,
+          "faceConductor": true,
+          "section": "Viola",
+          "standId": null
+        },
+        {
+          "id": "9b2be51a-d58c-4af6-b7d5-b272d5d68aed",
+          "instrumentId": "cello-desk",
+          "x": 57,
+          "y": 7,
+          "rotation": 88.08728603627691,
+          "faceConductor": false,
+          "section": "Cello",
+          "standId": null
+        },
+        {
+          "id": "21998673-376d-455f-bac0-189d8fdab473",
+          "instrumentId": "string-bass",
+          "x": 73,
+          "y": 6,
+          "rotation": 90,
+          "faceConductor": true,
+          "section": "Bass",
+          "standId": null
+        },
+        {
+          "id": "957923e9-e67a-4ed5-9af4-dc068b8f3d25",
+          "instrumentId": "string-bass",
+          "x": 73,
+          "y": 11,
+          "rotation": 81.3843518158359,
+          "faceConductor": true,
+          "section": "Bass",
+          "standId": null
+        },
+        {
+          "id": "8228c5e1-202e-4f48-bddf-f753e20f63a5",
+          "instrumentId": "clarinet",
+          "x": 38,
+          "y": 28,
+          "rotation": -0.8427297945623698,
+          "faceConductor": false,
+          "section": "Clarinet",
+          "standId": null
+        },
+        {
+          "id": "f023c28f-4c99-4942-94f7-bf4b6cead21a",
+          "instrumentId": "bassoon",
+          "x": 42,
+          "y": 28,
+          "rotation": -0.4274771249262921,
+          "faceConductor": false,
+          "section": "Bassoon",
+          "standId": null
+        },
+        {
+          "id": "283eec12-f81f-4086-92d3-86690951509d",
+          "instrumentId": "cello-desk",
+          "x": 64,
+          "y": 7,
+          "rotation": 88.08728603627691,
+          "faceConductor": false,
+          "section": "Cello",
+          "standId": null
+        },
+        {
+          "id": "96cf71f2-11a9-40e3-9798-a08a51989502",
+          "instrumentId": "viola-desk",
+          "x": 59,
+          "y": 19,
+          "rotation": 55.61965527615514,
+          "faceConductor": true,
+          "section": "Viola",
+          "standId": null
+        },
+        {
+          "id": "7bd96670-5464-4fe5-b9b2-0e7cc489d319",
+          "instrumentId": "string-bass",
+          "x": 72,
+          "y": 16,
+          "rotation": 72.64597536373867,
+          "faceConductor": true,
+          "section": "Bass",
+          "standId": null
+        }
+      ],
+      "labels": [],
+      "hiddenSections": [],
+      "title": {
+        "project": "Untitled session",
+        "studio": "",
+        "date": "2026-11-28",
+        "notes": ""
+      },
+      "specs": [
+        {
+          "id": "violin",
+          "name": "Violin",
+          "short": "VIOLIN",
+          "category": "strings",
+          "width": {
+            "min": 3.5,
+            "max": 3.5,
+            "value": 3.5
+          },
+          "depth": {
+            "min": 5,
+            "max": 5,
+            "value": 5
+          },
+          "area": {
+            "min": 15,
+            "max": 18,
+            "value": 16.5
+          },
+          "standDistance": 2,
+          "extraRight": 0,
+          "bellBack": 0,
+          "bellRight": 0,
+          "slideFront": 0,
+          "playersPerStand": 2,
+          "usesStand": true,
+          "spaceMode": "row",
+          "notes": "Stand partners share one stand. Chairs angle inward toward the conductor."
+        },
+        {
+          "id": "violin-female",
+          "name": "Violin (female)",
+          "short": "VIOLIN",
+          "category": "strings",
+          "width": {
+            "min": 3.5,
+            "max": 3.5,
+            "value": 3.5
+          },
+          "depth": {
+            "min": 5,
+            "max": 5,
+            "value": 5
+          },
+          "area": {
+            "min": 15,
+            "max": 18,
+            "value": 16.5
+          },
+          "standDistance": 2,
+          "extraRight": 0,
+          "bellBack": 0,
+          "bellRight": 0,
+          "slideFront": 0,
+          "playersPerStand": 2,
+          "usesStand": true,
+          "spaceMode": "row",
+          "notes": "Same spacing as violin. Use either figure in a violin section."
+        },
+        {
+          "id": "viola",
+          "name": "Viola",
+          "short": "VIOLA",
+          "category": "strings",
+          "width": {
+            "min": 3.5,
+            "max": 3.5,
+            "value": 3.5
+          },
+          "depth": {
+            "min": 5,
+            "max": 5,
+            "value": 5
+          },
+          "area": {
+            "min": 15,
+            "max": 18,
+            "value": 16.5
+          },
+          "standDistance": 2,
+          "extraRight": 0,
+          "bellBack": 0,
+          "bellRight": 0,
+          "slideFront": 0,
+          "playersPerStand": 2,
+          "usesStand": true,
+          "spaceMode": "row",
+          "notes": "Same footprint family as the violins."
+        },
+        {
+          "id": "cello",
+          "name": "Cello",
+          "short": "CELLO",
+          "category": "strings",
+          "width": {
+            "min": 3.5,
+            "max": 3.5,
+            "value": 3.5
+          },
+          "depth": {
+            "min": 5,
+            "max": 5,
+            "value": 5
+          },
+          "area": {
+            "min": 20,
+            "max": 25,
+            "value": 22.5
+          },
+          "standDistance": 2,
+          "extraRight": 0,
+          "bellBack": 0,
+          "bellRight": 0,
+          "slideFront": 0,
+          "playersPerStand": 2,
+          "usesStand": true,
+          "spaceMode": "row",
+          "notes": "Wider than violins. Row spacing is 5 ft."
+        },
+        {
+          "id": "violin-desk",
+          "name": "Violin desk",
+          "short": "VN DESK",
+          "category": "strings",
+          "width": {
+            "min": 3.5,
+            "max": 3.5,
+            "value": 3.5
+          },
+          "depth": {
+            "min": 5,
+            "max": 5,
+            "value": 5
+          },
+          "area": {
+            "min": 15,
+            "max": 18,
+            "value": 16.5
+          },
+          "standDistance": 2,
+          "extraRight": 0,
+          "bellBack": 0,
+          "bellRight": 0,
+          "slideFront": 0,
+          "playersPerStand": 2,
+          "usesStand": false,
+          "spaceMode": "none",
+          "notes": "Two violins and one shared stand. Side spacing follows the violin default."
+        },
+        {
+          "id": "viola-desk",
+          "name": "Viola desk",
+          "short": "VA DESK",
+          "category": "strings",
+          "width": {
+            "min": 3.5,
+            "max": 3.5,
+            "value": 3.5
+          },
+          "depth": {
+            "min": 5,
+            "max": 5,
+            "value": 5
+          },
+          "area": {
+            "min": 15,
+            "max": 18,
+            "value": 16.5
+          },
+          "standDistance": 2,
+          "extraRight": 0,
+          "bellBack": 0,
+          "bellRight": 0,
+          "slideFront": 0,
+          "playersPerStand": 2,
+          "usesStand": false,
+          "spaceMode": "none",
+          "notes": "Two violas and one shared stand. Side spacing follows the viola default."
+        },
+        {
+          "id": "cello-desk",
+          "name": "Cello desk",
+          "short": "VC DESK",
+          "category": "strings",
+          "width": {
+            "min": 3.5,
+            "max": 3.5,
+            "value": 3.5
+          },
+          "depth": {
+            "min": 5,
+            "max": 5,
+            "value": 5
+          },
+          "area": {
+            "min": 20,
+            "max": 25,
+            "value": 22.5
+          },
+          "standDistance": 2,
+          "extraRight": 0,
+          "bellBack": 0,
+          "bellRight": 0,
+          "slideFront": 0,
+          "playersPerStand": 2,
+          "usesStand": false,
+          "spaceMode": "none",
+          "notes": "Two cellos and one shared stand. Side spacing follows the cello default."
+        },
+        {
+          "id": "string-bass",
+          "name": "Double bass",
+          "short": "BASS",
+          "category": "strings",
+          "width": {
+            "min": 4,
+            "max": 4,
+            "value": 4
+          },
+          "depth": {
+            "min": 5,
+            "max": 5,
+            "value": 5
+          },
+          "area": {
+            "min": 25,
+            "max": 30,
+            "value": 27.5
+          },
+          "standDistance": 2,
+          "extraRight": 0,
+          "bellBack": 0,
+          "bellRight": 0,
+          "slideFront": 0,
+          "playersPerStand": 1,
+          "usesStand": true,
+          "spaceMode": "row",
+          "notes": "Standing player. One player per stand."
+        },
+        {
+          "id": "flute",
+          "name": "Flute",
+          "short": "FLUTE",
+          "category": "woodwinds",
+          "width": {
+            "min": 3.5,
+            "max": 3.5,
+            "value": 3.5
+          },
+          "depth": {
+            "min": 4.5,
+            "max": 4.5,
+            "value": 4.5
+          },
+          "area": {
+            "min": 15,
+            "max": 18,
+            "value": 16.5
+          },
+          "standDistance": 1.5,
+          "extraRight": 0,
+          "bellBack": 0,
+          "bellRight": 0,
+          "slideFront": 0,
+          "playersPerStand": 1,
+          "usesStand": true,
+          "spaceMode": "row",
+          "notes": "Extra 6\u201312 in (default 9 in) to the player\u2019s right for the footjoint."
+        },
+        {
+          "id": "oboe",
+          "name": "Oboe",
+          "short": "OBOE",
+          "category": "woodwinds",
+          "width": {
+            "min": 3.5,
+            "max": 3.5,
+            "value": 3.5
+          },
+          "depth": {
+            "min": 4.5,
+            "max": 4.5,
+            "value": 4.5
+          },
+          "area": {
+            "min": 15,
+            "max": 18,
+            "value": 16.5
+          },
+          "standDistance": 1.5,
+          "extraRight": 0,
+          "bellBack": 0,
+          "bellRight": 0,
+          "slideFront": 0,
+          "playersPerStand": 1,
+          "usesStand": true,
+          "spaceMode": "row",
+          "notes": "Woodwind row spacing."
+        },
+        {
+          "id": "clarinet",
+          "name": "Clarinet",
+          "short": "CLARINET",
+          "category": "woodwinds",
+          "width": {
+            "min": 3.5,
+            "max": 3.5,
+            "value": 3.5
+          },
+          "depth": {
+            "min": 4.5,
+            "max": 4.5,
+            "value": 4.5
+          },
+          "area": {
+            "min": 15,
+            "max": 18,
+            "value": 16.5
+          },
+          "standDistance": 1.5,
+          "extraRight": 0,
+          "bellBack": 0,
+          "bellRight": 0,
+          "slideFront": 0,
+          "playersPerStand": 1,
+          "usesStand": true,
+          "spaceMode": "row",
+          "notes": "Woodwind row spacing."
+        },
+        {
+          "id": "bass-clarinet",
+          "name": "Bass clarinet",
+          "short": "BASS CLARINET",
+          "category": "woodwinds",
+          "width": {
+            "min": 3.5,
+            "max": 3.5,
+            "value": 3.5
+          },
+          "depth": {
+            "min": 4.5,
+            "max": 4.5,
+            "value": 4.5
+          },
+          "area": {
+            "min": 15,
+            "max": 18,
+            "value": 16.5
+          },
+          "standDistance": 1.5,
+          "extraRight": 0,
+          "bellBack": 0,
+          "bellRight": 0,
+          "slideFront": 0,
+          "playersPerStand": 1,
+          "usesStand": true,
+          "spaceMode": "row",
+          "notes": "Woodwind spacing. The bell curves beside the player."
+        },
+        {
+          "id": "bassoon",
+          "name": "Bassoon",
+          "short": "BASSOON",
+          "category": "woodwinds",
+          "width": {
+            "min": 3.5,
+            "max": 3.5,
+            "value": 3.5
+          },
+          "depth": {
+            "min": 4.5,
+            "max": 4.5,
+            "value": 4.5
+          },
+          "area": {
+            "min": 15,
+            "max": 18,
+            "value": 16.5
+          },
+          "standDistance": 1.5,
+          "extraRight": 0,
+          "bellBack": 0,
+          "bellRight": 0,
+          "slideFront": 0,
+          "playersPerStand": 1,
+          "usesStand": true,
+          "spaceMode": "row",
+          "notes": "Woodwind spacing."
+        },
+        {
+          "id": "contrabassoon",
+          "name": "Contrabassoon",
+          "short": "CONTRABASSOON",
+          "category": "woodwinds",
+          "width": {
+            "min": 3.5,
+            "max": 3.5,
+            "value": 3.5
+          },
+          "depth": {
+            "min": 4.5,
+            "max": 4.5,
+            "value": 4.5
+          },
+          "area": {
+            "min": 15,
+            "max": 18,
+            "value": 16.5
+          },
+          "standDistance": 1.5,
+          "extraRight": 0,
+          "bellBack": 0,
+          "bellRight": 0,
+          "slideFront": 0,
+          "playersPerStand": 1,
+          "usesStand": true,
+          "spaceMode": "row",
+          "notes": "Woodwind spacing. The coil needs the full width."
+        },
+        {
+          "id": "horn",
+          "name": "Horn",
+          "short": "HORN",
+          "category": "brass",
+          "width": {
+            "min": 3.5,
+            "max": 3.5,
+            "value": 3.5
+          },
+          "depth": {
+            "min": 4.5,
+            "max": 4.5,
+            "value": 4.5
+          },
+          "area": {
+            "min": 18,
+            "max": 25,
+            "value": 21.5
+          },
+          "standDistance": 1.5,
+          "extraRight": 0,
+          "bellBack": 0,
+          "bellRight": 0,
+          "slideFront": 0,
+          "playersPerStand": 1,
+          "usesStand": true,
+          "spaceMode": "row",
+          "notes": "2\u20133 ft of open air behind and to the right of the bell. Default is 2.5 ft."
+        },
+        {
+          "id": "trumpet",
+          "name": "Trumpet",
+          "short": "TRUMPET",
+          "category": "brass",
+          "width": {
+            "min": 3.5,
+            "max": 3.5,
+            "value": 3.5
+          },
+          "depth": {
+            "min": 5,
+            "max": 5,
+            "value": 5
+          },
+          "area": {
+            "min": 18,
+            "max": 25,
+            "value": 21.5
+          },
+          "standDistance": 2,
+          "extraRight": 0,
+          "bellBack": 0,
+          "bellRight": 0,
+          "slideFront": 0,
+          "playersPerStand": 1,
+          "usesStand": true,
+          "spaceMode": "row",
+          "notes": "Shared brass spacing with horns and tubas."
+        },
+        {
+          "id": "trombone",
+          "name": "Trombone",
+          "short": "TROMBONE",
+          "category": "brass",
+          "width": {
+            "min": 3.5,
+            "max": 3.5,
+            "value": 3.5
+          },
+          "depth": {
+            "min": 5,
+            "max": 5,
+            "value": 5
+          },
+          "area": {
+            "min": 22,
+            "max": 28,
+            "value": 25
+          },
+          "standDistance": 2,
+          "extraRight": 0,
+          "bellBack": 0,
+          "bellRight": 0,
+          "slideFront": 0,
+          "playersPerStand": 1,
+          "usesStand": true,
+          "spaceMode": "row",
+          "notes": "Row depth leaves room for 7th-position slide. The amber zone in front is the slide."
+        },
+        {
+          "id": "tuba",
+          "name": "Tuba",
+          "short": "TUBA",
+          "category": "brass",
+          "width": {
+            "min": 3.5,
+            "max": 3.5,
+            "value": 3.5
+          },
+          "depth": {
+            "min": 5,
+            "max": 5,
+            "value": 5
+          },
+          "area": {
+            "min": 18,
+            "max": 25,
+            "value": 21.5
+          },
+          "standDistance": 2,
+          "extraRight": 0,
+          "bellBack": 0,
+          "bellRight": 0,
+          "slideFront": 0,
+          "playersPerStand": 1,
+          "usesStand": true,
+          "spaceMode": "row",
+          "notes": "Shared brass spacing with horns and trumpets."
+        },
+        {
+          "id": "timpani",
+          "name": "Timpani",
+          "short": "TIMPANI",
+          "category": "percussion",
+          "width": {
+            "min": 8,
+            "max": 10,
+            "value": 8
+          },
+          "depth": {
+            "min": 6,
+            "max": 8,
+            "value": 6
+          },
+          "area": {
+            "min": 48,
+            "max": 80,
+            "value": 48
+          },
+          "standDistance": 0,
+          "playersPerStand": 1,
+          "usesStand": false,
+          "extraRight": 0,
+          "bellBack": 0,
+          "bellRight": 0,
+          "slideFront": 0,
+          "spaceMode": "block",
+          "notes": "Set of 4. Minimum arc is 8 \u00d7 6 ft. Drums are drawn at real diameters."
+        },
+        {
+          "id": "snare-drum",
+          "name": "Snare drum",
+          "short": "SNARE",
+          "category": "percussion",
+          "width": {
+            "min": 3.5,
+            "max": 4.5,
+            "value": 4
+          },
+          "depth": {
+            "min": 3.5,
+            "max": 4.5,
+            "value": 4
+          },
+          "area": {
+            "min": 12,
+            "max": 20,
+            "value": 16
+          },
+          "standDistance": 0,
+          "playersPerStand": 1,
+          "usesStand": false,
+          "extraRight": 0,
+          "bellBack": 0,
+          "bellRight": 0,
+          "slideFront": 0,
+          "spaceMode": "row",
+          "notes": "Estimated. Not in the studio spacing table \u2014 edit to taste."
+        },
+        {
+          "id": "bass-drum",
+          "name": "Bass drum",
+          "short": "BASS DRUM",
+          "category": "percussion",
+          "width": {
+            "min": 4.5,
+            "max": 5.5,
+            "value": 5
+          },
+          "depth": {
+            "min": 4.5,
+            "max": 5.5,
+            "value": 5
+          },
+          "area": {
+            "min": 20,
+            "max": 30,
+            "value": 25
+          },
+          "standDistance": 0,
+          "playersPerStand": 1,
+          "usesStand": false,
+          "extraRight": 0,
+          "bellBack": 0,
+          "bellRight": 0,
+          "slideFront": 0,
+          "spaceMode": "row",
+          "notes": "Estimated concert bass drum. Edit to taste."
+        },
+        {
+          "id": "cymbals",
+          "name": "Cymbals",
+          "short": "CYMBALS",
+          "category": "percussion",
+          "width": {
+            "min": 3,
+            "max": 4,
+            "value": 3.5
+          },
+          "depth": {
+            "min": 3,
+            "max": 4,
+            "value": 3.5
+          },
+          "area": {
+            "min": 10,
+            "max": 16,
+            "value": 13
+          },
+          "standDistance": 0,
+          "playersPerStand": 1,
+          "usesStand": false,
+          "extraRight": 0,
+          "bellBack": 0,
+          "bellRight": 0,
+          "slideFront": 0,
+          "spaceMode": "row",
+          "notes": "Estimated. Edit to taste."
+        },
+        {
+          "id": "marimba",
+          "name": "Marimba",
+          "short": "MARIMBA",
+          "category": "percussion",
+          "width": {
+            "min": 8,
+            "max": 9.5,
+            "value": 8.5
+          },
+          "depth": {
+            "min": 4.2,
+            "max": 5.5,
+            "value": 4.8
+          },
+          "area": {
+            "min": 34,
+            "max": 52,
+            "value": 41
+          },
+          "standDistance": 0,
+          "playersPerStand": 1,
+          "usesStand": false,
+          "extraRight": 0,
+          "bellBack": 0,
+          "bellRight": 0,
+          "slideFront": 0,
+          "spaceMode": "block",
+          "notes": "Estimated 4.3-octave marimba. The section total is set on the percussion area."
+        },
+        {
+          "id": "percussion-area",
+          "name": "Percussion area",
+          "short": "PERCUSSION",
+          "category": "percussion",
+          "width": {
+            "min": 12,
+            "max": 20,
+            "value": 18
+          },
+          "depth": {
+            "min": 10,
+            "max": 16,
+            "value": 12.5
+          },
+          "area": {
+            "min": 150,
+            "max": 300,
+            "value": 225
+          },
+          "standDistance": 0,
+          "playersPerStand": 1,
+          "usesStand": false,
+          "extraRight": 0,
+          "bellBack": 0,
+          "bellRight": 0,
+          "slideFront": 0,
+          "spaceMode": "block",
+          "notes": "Section zone, 150\u2013300 sq ft. Resize it on the plot. Drag instruments inside it."
+        },
+        {
+          "id": "harp",
+          "name": "Harp",
+          "short": "HARP",
+          "category": "keyboards",
+          "width": {
+            "min": 5,
+            "max": 5,
+            "value": 5
+          },
+          "depth": {
+            "min": 6,
+            "max": 6,
+            "value": 6
+          },
+          "area": {
+            "min": 30,
+            "max": 30,
+            "value": 30
+          },
+          "standDistance": 0,
+          "playersPerStand": 1,
+          "usesStand": false,
+          "extraRight": 0,
+          "bellBack": 0,
+          "bellRight": 0,
+          "slideFront": 0,
+          "spaceMode": "block",
+          "notes": "5 \u00d7 6 ft including bench and pedal clearance."
+        },
+        {
+          "id": "piano",
+          "name": "Concert grand",
+          "short": "PIANO",
+          "category": "keyboards",
+          "width": {
+            "min": 10,
+            "max": 10,
+            "value": 10
+          },
+          "depth": {
+            "min": 10,
+            "max": 10,
+            "value": 10
+          },
+          "area": {
+            "min": 100,
+            "max": 100,
+            "value": 100
+          },
+          "standDistance": 0,
+          "playersPerStand": 1,
+          "usesStand": false,
+          "extraRight": 0,
+          "bellBack": 0,
+          "bellRight": 0,
+          "slideFront": 0,
+          "spaceMode": "block",
+          "notes": "9-ft grand. The 10 \u00d7 10 ft zone includes open lid, bench, and sightlines. The drawing is life size."
+        },
+        {
+          "id": "music-stand",
+          "name": "Music stand",
+          "short": "STAND",
+          "category": "other",
+          "width": {
+            "min": 1.6666666666666667,
+            "max": 1.6666666666666667,
+            "value": 1.667
+          },
+          "depth": {
+            "min": 1.5,
+            "max": 1.5,
+            "value": 1.5
+          },
+          "area": {
+            "min": 2.5,
+            "max": 2.5,
+            "value": 2.5
+          },
+          "standDistance": 0,
+          "playersPerStand": 1,
+          "usesStand": false,
+          "extraRight": 0,
+          "bellBack": 0,
+          "bellRight": 0,
+          "slideFront": 0,
+          "spaceMode": "none",
+          "notes": "Desk is 20 inches wide. Shared string stands are drawn automatically."
+        },
+        {
+          "id": "conductor-unit",
+          "name": "Conductor",
+          "short": "CONDUCTOR",
+          "category": "other",
+          "width": {
+            "min": 4,
+            "max": 4,
+            "value": 4
+          },
+          "depth": {
+            "min": 6.5,
+            "max": 6.5,
+            "value": 6.5
+          },
+          "area": {
+            "min": 26,
+            "max": 26,
+            "value": 26
+          },
+          "standDistance": 0,
+          "playersPerStand": 1,
+          "usesStand": false,
+          "extraRight": 0,
+          "bellBack": 0,
+          "bellRight": 0,
+          "slideFront": 0,
+          "spaceMode": "none",
+          "notes": "Podium, conductor, and 30-inch score stand. Players aim at this point. It stays on every plot."
+        }
+      ],
+      "conductorCentered": false
+    }
+  ],
+  "templates": [
+    {
+      "id": "b91ac204-bb37-4aaa-98ac-ebc0a769a476",
+      "name": "Strings 8/6/6/4/2  WW 1/1/1/1",
+      "plot": {
+        "id": "c912d885-4019-4377-a9cc-c9db1d2e1bda",
+        "name": "Strings 8/6/6/4/2  WW 1/1/1/1",
+        "updatedAt": "2026-11-29T05:53:58.292Z",
+        "stage": {
+          "width": 90,
+          "depth": 40,
+          "units": "ft",
+          "shape": "rectangle",
+          "frontWidth": 90,
+          "curve": 0,
+          "grid": 1,
+          "showGrid": true,
+          "risers": []
+        },
+        "placements": [
+          {
+            "id": "8fa121f2-1b23-4814-8784-4023a281ca3f",
+            "instrumentId": "conductor-unit",
+            "x": 40,
+            "y": 6,
+            "rotation": 180,
+            "faceConductor": false,
+            "section": "",
+            "standId": null
+          },
+          {
+            "id": "e93594fa-1c76-4b38-a657-55c1ec90c01b",
+            "instrumentId": "violin-desk",
+            "x": 31,
+            "y": 7,
+            "rotation": -90.34882837404434,
+            "faceConductor": false,
+            "section": "1st Violin",
+            "standId": null
+          },
+          {
+            "id": "d39eaa4e-96ac-4f58-8721-34cf9a6cba2f",
+            "instrumentId": "violin-desk",
+            "x": 24,
+            "y": 7,
+            "rotation": -90.34882837404434,
+            "faceConductor": false,
+            "section": "1st Violin",
+            "standId": null
+          },
+          {
+            "id": "b22bedee-7a63-425e-bc56-0ac047e8b830",
+            "instrumentId": "violin-desk",
+            "x": 17,
+            "y": 7,
+            "rotation": -90.34882837404434,
+            "faceConductor": false,
+            "section": "1st Violin",
+            "standId": null
+          },
+          {
+            "id": "c5fdcbb1-d95a-49f4-84ee-6810427c4048",
+            "instrumentId": "violin-desk",
+            "x": 35,
+            "y": 14,
+            "rotation": -34.92108629668303,
+            "faceConductor": false,
+            "section": "1st Violin",
+            "standId": null
+          },
+          {
+            "id": "9dff6657-e687-4e42-b6f8-cd20c92c2b89",
+            "instrumentId": "flute",
+            "x": 29,
+            "y": 26,
+            "rotation": -1.1195925167040914,
+            "faceConductor": false,
+            "section": "Flute",
+            "standId": null
+          },
+          {
+            "id": "74e8787e-cd68-4b28-ba6b-b0010ceecae4",
+            "instrumentId": "oboe",
+            "x": 33,
+            "y": 26,
+            "rotation": -0.03340978371184876,
+            "faceConductor": false,
+            "section": "Oboe",
+            "standId": null
+          },
+          {
+            "id": "bdb9e981-39a9-4355-bac3-bb16c431b1e6",
+            "instrumentId": "violin-desk",
+            "x": 17,
+            "y": 16,
+            "rotation": -51.958813174272166,
+            "faceConductor": false,
+            "section": "1st Violin",
+            "standId": null
+          },
+          {
+            "id": "eaf2c251-bbcb-47b0-bacc-f59dc1d64e0f",
+            "instrumentId": "violin-desk",
+            "x": 9,
+            "y": 7,
+            "rotation": -90.34882837404434,
+            "faceConductor": false,
+            "section": "1st Violin",
+            "standId": null
+          },
+          {
+            "id": "fbb44d3f-f168-4a35-9036-a5fbf3de307d",
+            "instrumentId": "violin-desk",
+            "x": 26,
+            "y": 15,
+            "rotation": -47.95807711174855,
+            "faceConductor": false,
+            "section": "1st Violin",
+            "standId": null
+          },
+          {
+            "id": "af29a725-f85a-4a4b-a09d-548b4b72809f",
+            "instrumentId": "viola-desk",
+            "x": 45,
+            "y": 15,
+            "rotation": 29.054604099077146,
+            "faceConductor": true,
+            "section": "Viola",
+            "standId": null
+          },
+          {
+            "id": "6953126b-f6bc-4998-8641-01ffba032446",
+            "instrumentId": "cello-desk",
+            "x": 49,
+            "y": 7,
+            "rotation": 88.08728603627691,
+            "faceConductor": false,
+            "section": "Cello",
+            "standId": null
+          },
+          {
+            "id": "6a419d0d-5e4f-4edb-a336-807a7e355157",
+            "instrumentId": "viola-desk",
+            "x": 53,
+            "y": 18,
+            "rotation": 47.290610042638534,
+            "faceConductor": true,
+            "section": "Viola",
+            "standId": null
+          },
+          {
+            "id": "da993ea1-0516-422b-98ba-79a487e3ec52",
+            "instrumentId": "viola-desk",
+            "x": 61,
+            "y": 15,
+            "rotation": 66.80140948635182,
+            "faceConductor": true,
+            "section": "Viola",
+            "standId": null
+          },
+          {
+            "id": "9b2be51a-d58c-4af6-b7d5-b272d5d68aed",
+            "instrumentId": "cello-desk",
+            "x": 57,
+            "y": 7,
+            "rotation": 88.08728603627691,
+            "faceConductor": false,
+            "section": "Cello",
+            "standId": null
+          },
+          {
+            "id": "21998673-376d-455f-bac0-189d8fdab473",
+            "instrumentId": "string-bass",
+            "x": 69,
+            "y": 6,
+            "rotation": 90,
+            "faceConductor": true,
+            "section": "Bass",
+            "standId": null
+          },
+          {
+            "id": "957923e9-e67a-4ed5-9af4-dc068b8f3d25",
+            "instrumentId": "string-bass",
+            "x": 69,
+            "y": 11,
+            "rotation": 80.21759296819272,
+            "faceConductor": true,
+            "section": "Bass",
+            "standId": null
+          },
+          {
+            "id": "8228c5e1-202e-4f48-bddf-f753e20f63a5",
+            "instrumentId": "clarinet",
+            "x": 37,
+            "y": 26,
+            "rotation": -0.8427297945623698,
+            "faceConductor": false,
+            "section": "Clarinet",
+            "standId": null
+          },
+          {
+            "id": "f023c28f-4c99-4942-94f7-bf4b6cead21a",
+            "instrumentId": "bassoon",
+            "x": 41,
+            "y": 26,
+            "rotation": -0.4274771249262921,
+            "faceConductor": false,
+            "section": "Bassoon",
+            "standId": null
+          },
+          {
+            "id": "c6e0f3d9-b2e6-4c15-acf6-8d8b85a67a72",
+            "instrumentId": "violin",
+            "figure": "female",
+            "x": 8,
+            "y": 17,
+            "rotation": -71.02959219151346,
+            "faceConductor": true,
+            "section": "1st Violin",
+            "standId": null
+          }
+        ],
+        "labels": [],
+        "hiddenSections": [],
+        "title": {
+          "project": "Untitled session",
+          "studio": "",
+          "date": "2026-11-28",
+          "notes": ""
+        },
+        "specs": [
+          {
+            "id": "violin",
+            "name": "Violin",
+            "short": "VIOLIN",
+            "category": "strings",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 5,
+              "max": 5,
+              "value": 5
+            },
+            "area": {
+              "min": 15,
+              "max": 18,
+              "value": 16.5
+            },
+            "standDistance": 2,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 2,
+            "usesStand": true,
+            "spaceMode": "row",
+            "notes": "Stand partners share one stand. Chairs angle inward toward the conductor."
+          },
+          {
+            "id": "violin-female",
+            "name": "Violin (female)",
+            "short": "VIOLIN",
+            "category": "strings",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 5,
+              "max": 5,
+              "value": 5
+            },
+            "area": {
+              "min": 15,
+              "max": 18,
+              "value": 16.5
+            },
+            "standDistance": 2,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 2,
+            "usesStand": true,
+            "spaceMode": "row",
+            "notes": "Same spacing as violin. Use either figure in a violin section."
+          },
+          {
+            "id": "viola",
+            "name": "Viola",
+            "short": "VIOLA",
+            "category": "strings",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 5,
+              "max": 5,
+              "value": 5
+            },
+            "area": {
+              "min": 15,
+              "max": 18,
+              "value": 16.5
+            },
+            "standDistance": 2,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 2,
+            "usesStand": true,
+            "spaceMode": "row",
+            "notes": "Same footprint family as the violins."
+          },
+          {
+            "id": "cello",
+            "name": "Cello",
+            "short": "CELLO",
+            "category": "strings",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 5,
+              "max": 5,
+              "value": 5
+            },
+            "area": {
+              "min": 20,
+              "max": 25,
+              "value": 22.5
+            },
+            "standDistance": 2,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 2,
+            "usesStand": true,
+            "spaceMode": "row",
+            "notes": "Wider than violins. Row spacing is 5 ft."
+          },
+          {
+            "id": "violin-desk",
+            "name": "Violin desk",
+            "short": "VN DESK",
+            "category": "strings",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 5,
+              "max": 5,
+              "value": 5
+            },
+            "area": {
+              "min": 15,
+              "max": 18,
+              "value": 16.5
+            },
+            "standDistance": 2,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 2,
+            "usesStand": false,
+            "spaceMode": "none",
+            "notes": "Two violins and one shared stand. Side spacing follows the violin default."
+          },
+          {
+            "id": "viola-desk",
+            "name": "Viola desk",
+            "short": "VA DESK",
+            "category": "strings",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 5,
+              "max": 5,
+              "value": 5
+            },
+            "area": {
+              "min": 15,
+              "max": 18,
+              "value": 16.5
+            },
+            "standDistance": 2,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 2,
+            "usesStand": false,
+            "spaceMode": "none",
+            "notes": "Two violas and one shared stand. Side spacing follows the viola default."
+          },
+          {
+            "id": "cello-desk",
+            "name": "Cello desk",
+            "short": "VC DESK",
+            "category": "strings",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 5,
+              "max": 5,
+              "value": 5
+            },
+            "area": {
+              "min": 20,
+              "max": 25,
+              "value": 22.5
+            },
+            "standDistance": 2,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 2,
+            "usesStand": false,
+            "spaceMode": "none",
+            "notes": "Two cellos and one shared stand. Side spacing follows the cello default."
+          },
+          {
+            "id": "string-bass",
+            "name": "Double bass",
+            "short": "BASS",
+            "category": "strings",
+            "width": {
+              "min": 4,
+              "max": 4,
+              "value": 4
+            },
+            "depth": {
+              "min": 5,
+              "max": 5,
+              "value": 5
+            },
+            "area": {
+              "min": 25,
+              "max": 30,
+              "value": 27.5
+            },
+            "standDistance": 2,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 1,
+            "usesStand": true,
+            "spaceMode": "row",
+            "notes": "Standing player. One player per stand."
+          },
+          {
+            "id": "flute",
+            "name": "Flute",
+            "short": "FLUTE",
+            "category": "woodwinds",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 4.5,
+              "max": 4.5,
+              "value": 4.5
+            },
+            "area": {
+              "min": 15,
+              "max": 18,
+              "value": 16.5
+            },
+            "standDistance": 1.5,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 1,
+            "usesStand": true,
+            "spaceMode": "row",
+            "notes": "Extra 6\u201312 in (default 9 in) to the player\u2019s right for the footjoint."
+          },
+          {
+            "id": "oboe",
+            "name": "Oboe",
+            "short": "OBOE",
+            "category": "woodwinds",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 4.5,
+              "max": 4.5,
+              "value": 4.5
+            },
+            "area": {
+              "min": 15,
+              "max": 18,
+              "value": 16.5
+            },
+            "standDistance": 1.5,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 1,
+            "usesStand": true,
+            "spaceMode": "row",
+            "notes": "Woodwind row spacing."
+          },
+          {
+            "id": "clarinet",
+            "name": "Clarinet",
+            "short": "CLARINET",
+            "category": "woodwinds",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 4.5,
+              "max": 4.5,
+              "value": 4.5
+            },
+            "area": {
+              "min": 15,
+              "max": 18,
+              "value": 16.5
+            },
+            "standDistance": 1.5,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 1,
+            "usesStand": true,
+            "spaceMode": "row",
+            "notes": "Woodwind row spacing."
+          },
+          {
+            "id": "bass-clarinet",
+            "name": "Bass clarinet",
+            "short": "BASS CLARINET",
+            "category": "woodwinds",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 4.5,
+              "max": 4.5,
+              "value": 4.5
+            },
+            "area": {
+              "min": 15,
+              "max": 18,
+              "value": 16.5
+            },
+            "standDistance": 1.5,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 1,
+            "usesStand": true,
+            "spaceMode": "row",
+            "notes": "Woodwind spacing. The bell curves beside the player."
+          },
+          {
+            "id": "bassoon",
+            "name": "Bassoon",
+            "short": "BASSOON",
+            "category": "woodwinds",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 4.5,
+              "max": 4.5,
+              "value": 4.5
+            },
+            "area": {
+              "min": 15,
+              "max": 18,
+              "value": 16.5
+            },
+            "standDistance": 1.5,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 1,
+            "usesStand": true,
+            "spaceMode": "row",
+            "notes": "Woodwind spacing."
+          },
+          {
+            "id": "contrabassoon",
+            "name": "Contrabassoon",
+            "short": "CONTRABASSOON",
+            "category": "woodwinds",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 4.5,
+              "max": 4.5,
+              "value": 4.5
+            },
+            "area": {
+              "min": 15,
+              "max": 18,
+              "value": 16.5
+            },
+            "standDistance": 1.5,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 1,
+            "usesStand": true,
+            "spaceMode": "row",
+            "notes": "Woodwind spacing. The coil needs the full width."
+          },
+          {
+            "id": "horn",
+            "name": "Horn",
+            "short": "HORN",
+            "category": "brass",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 4.5,
+              "max": 4.5,
+              "value": 4.5
+            },
+            "area": {
+              "min": 18,
+              "max": 25,
+              "value": 21.5
+            },
+            "standDistance": 1.5,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 1,
+            "usesStand": true,
+            "spaceMode": "row",
+            "notes": "2\u20133 ft of open air behind and to the right of the bell. Default is 2.5 ft."
+          },
+          {
+            "id": "trumpet",
+            "name": "Trumpet",
+            "short": "TRUMPET",
+            "category": "brass",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 5,
+              "max": 5,
+              "value": 5
+            },
+            "area": {
+              "min": 18,
+              "max": 25,
+              "value": 21.5
+            },
+            "standDistance": 2,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 1,
+            "usesStand": true,
+            "spaceMode": "row",
+            "notes": "Shared brass spacing with horns and tubas."
+          },
+          {
+            "id": "trombone",
+            "name": "Trombone",
+            "short": "TROMBONE",
+            "category": "brass",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 5,
+              "max": 5,
+              "value": 5
+            },
+            "area": {
+              "min": 22,
+              "max": 28,
+              "value": 25
+            },
+            "standDistance": 2,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 1,
+            "usesStand": true,
+            "spaceMode": "row",
+            "notes": "Row depth leaves room for 7th-position slide. The amber zone in front is the slide."
+          },
+          {
+            "id": "tuba",
+            "name": "Tuba",
+            "short": "TUBA",
+            "category": "brass",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 5,
+              "max": 5,
+              "value": 5
+            },
+            "area": {
+              "min": 18,
+              "max": 25,
+              "value": 21.5
+            },
+            "standDistance": 2,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 1,
+            "usesStand": true,
+            "spaceMode": "row",
+            "notes": "Shared brass spacing with horns and trumpets."
+          },
+          {
+            "id": "timpani",
+            "name": "Timpani",
+            "short": "TIMPANI",
+            "category": "percussion",
+            "width": {
+              "min": 8,
+              "max": 10,
+              "value": 8
+            },
+            "depth": {
+              "min": 6,
+              "max": 8,
+              "value": 6
+            },
+            "area": {
+              "min": 48,
+              "max": 80,
+              "value": 48
+            },
+            "standDistance": 0,
+            "playersPerStand": 1,
+            "usesStand": false,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "spaceMode": "block",
+            "notes": "Set of 4. Minimum arc is 8 \u00d7 6 ft. Drums are drawn at real diameters."
+          },
+          {
+            "id": "snare-drum",
+            "name": "Snare drum",
+            "short": "SNARE",
+            "category": "percussion",
+            "width": {
+              "min": 3.5,
+              "max": 4.5,
+              "value": 4
+            },
+            "depth": {
+              "min": 3.5,
+              "max": 4.5,
+              "value": 4
+            },
+            "area": {
+              "min": 12,
+              "max": 20,
+              "value": 16
+            },
+            "standDistance": 0,
+            "playersPerStand": 1,
+            "usesStand": false,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "spaceMode": "row",
+            "notes": "Estimated. Not in the studio spacing table \u2014 edit to taste."
+          },
+          {
+            "id": "bass-drum",
+            "name": "Bass drum",
+            "short": "BASS DRUM",
+            "category": "percussion",
+            "width": {
+              "min": 4.5,
+              "max": 5.5,
+              "value": 5
+            },
+            "depth": {
+              "min": 4.5,
+              "max": 5.5,
+              "value": 5
+            },
+            "area": {
+              "min": 20,
+              "max": 30,
+              "value": 25
+            },
+            "standDistance": 0,
+            "playersPerStand": 1,
+            "usesStand": false,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "spaceMode": "row",
+            "notes": "Estimated concert bass drum. Edit to taste."
+          },
+          {
+            "id": "cymbals",
+            "name": "Cymbals",
+            "short": "CYMBALS",
+            "category": "percussion",
+            "width": {
+              "min": 3,
+              "max": 4,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 3,
+              "max": 4,
+              "value": 3.5
+            },
+            "area": {
+              "min": 10,
+              "max": 16,
+              "value": 13
+            },
+            "standDistance": 0,
+            "playersPerStand": 1,
+            "usesStand": false,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "spaceMode": "row",
+            "notes": "Estimated. Edit to taste."
+          },
+          {
+            "id": "marimba",
+            "name": "Marimba",
+            "short": "MARIMBA",
+            "category": "percussion",
+            "width": {
+              "min": 8,
+              "max": 9.5,
+              "value": 8.5
+            },
+            "depth": {
+              "min": 4.2,
+              "max": 5.5,
+              "value": 4.8
+            },
+            "area": {
+              "min": 34,
+              "max": 52,
+              "value": 41
+            },
+            "standDistance": 0,
+            "playersPerStand": 1,
+            "usesStand": false,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "spaceMode": "block",
+            "notes": "Estimated 4.3-octave marimba. The section total is set on the percussion area."
+          },
+          {
+            "id": "percussion-area",
+            "name": "Percussion area",
+            "short": "PERCUSSION",
+            "category": "percussion",
+            "width": {
+              "min": 12,
+              "max": 20,
+              "value": 18
+            },
+            "depth": {
+              "min": 10,
+              "max": 16,
+              "value": 12.5
+            },
+            "area": {
+              "min": 150,
+              "max": 300,
+              "value": 225
+            },
+            "standDistance": 0,
+            "playersPerStand": 1,
+            "usesStand": false,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "spaceMode": "block",
+            "notes": "Section zone, 150\u2013300 sq ft. Resize it on the plot. Drag instruments inside it."
+          },
+          {
+            "id": "harp",
+            "name": "Harp",
+            "short": "HARP",
+            "category": "keyboards",
+            "width": {
+              "min": 5,
+              "max": 5,
+              "value": 5
+            },
+            "depth": {
+              "min": 6,
+              "max": 6,
+              "value": 6
+            },
+            "area": {
+              "min": 30,
+              "max": 30,
+              "value": 30
+            },
+            "standDistance": 0,
+            "playersPerStand": 1,
+            "usesStand": false,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "spaceMode": "block",
+            "notes": "5 \u00d7 6 ft including bench and pedal clearance."
+          },
+          {
+            "id": "piano",
+            "name": "Concert grand",
+            "short": "PIANO",
+            "category": "keyboards",
+            "width": {
+              "min": 10,
+              "max": 10,
+              "value": 10
+            },
+            "depth": {
+              "min": 10,
+              "max": 10,
+              "value": 10
+            },
+            "area": {
+              "min": 100,
+              "max": 100,
+              "value": 100
+            },
+            "standDistance": 0,
+            "playersPerStand": 1,
+            "usesStand": false,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "spaceMode": "block",
+            "notes": "9-ft grand. The 10 \u00d7 10 ft zone includes open lid, bench, and sightlines. The drawing is life size."
+          },
+          {
+            "id": "music-stand",
+            "name": "Music stand",
+            "short": "STAND",
+            "category": "other",
+            "width": {
+              "min": 1.6666666666666667,
+              "max": 1.6666666666666667,
+              "value": 1.667
+            },
+            "depth": {
+              "min": 1.5,
+              "max": 1.5,
+              "value": 1.5
+            },
+            "area": {
+              "min": 2.5,
+              "max": 2.5,
+              "value": 2.5
+            },
+            "standDistance": 0,
+            "playersPerStand": 1,
+            "usesStand": false,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "spaceMode": "none",
+            "notes": "Desk is 20 inches wide. Shared string stands are drawn automatically."
+          },
+          {
+            "id": "conductor-unit",
+            "name": "Conductor",
+            "short": "CONDUCTOR",
+            "category": "other",
+            "width": {
+              "min": 4,
+              "max": 4,
+              "value": 4
+            },
+            "depth": {
+              "min": 6.5,
+              "max": 6.5,
+              "value": 6.5
+            },
+            "area": {
+              "min": 26,
+              "max": 26,
+              "value": 26
+            },
+            "standDistance": 0,
+            "playersPerStand": 1,
+            "usesStand": false,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "spaceMode": "none",
+            "notes": "Podium, conductor, and 30-inch score stand. Players aim at this point. It stays on every plot."
+          }
+        ],
+        "conductorCentered": false
+      }
+    },
+    {
+      "id": "9b09fbf0-3b52-4b3c-80ed-d2449299e192",
+      "name": "Alan Strings/WW",
+      "plot": {
+        "id": "0fb1196e-042e-49d2-9d22-08ee27db3a73",
+        "name": "Alan Strings/WW",
+        "updatedAt": "2026-11-29T05:58:37.303Z",
+        "stage": {
+          "width": 80,
+          "depth": 40,
+          "units": "ft",
+          "shape": "rectangle",
+          "frontWidth": 80,
+          "curve": 0,
+          "grid": 1,
+          "showGrid": true,
+          "risers": []
+        },
+        "placements": [
+          {
+            "id": "8fa121f2-1b23-4814-8784-4023a281ca3f",
+            "instrumentId": "conductor-unit",
+            "x": 40,
+            "y": 6,
+            "rotation": 180,
+            "faceConductor": false,
+            "section": "",
+            "standId": null
+          },
+          {
+            "id": "e93594fa-1c76-4b38-a657-55c1ec90c01b",
+            "instrumentId": "violin-desk",
+            "x": 31,
+            "y": 7,
+            "rotation": -90.34882837404434,
+            "faceConductor": false,
+            "section": "1st Violin",
+            "standId": null
+          },
+          {
+            "id": "d39eaa4e-96ac-4f58-8721-34cf9a6cba2f",
+            "instrumentId": "violin-desk",
+            "x": 24,
+            "y": 7,
+            "rotation": -90.34882837404434,
+            "faceConductor": false,
+            "section": "1st Violin",
+            "standId": null
+          },
+          {
+            "id": "b22bedee-7a63-425e-bc56-0ac047e8b830",
+            "instrumentId": "violin-desk",
+            "x": 17,
+            "y": 7,
+            "rotation": -90.34882837404434,
+            "faceConductor": false,
+            "section": "1st Violin",
+            "standId": null
+          },
+          {
+            "id": "c5fdcbb1-d95a-49f4-84ee-6810427c4048",
+            "instrumentId": "violin-desk",
+            "x": 35,
+            "y": 14,
+            "rotation": -34.92108629668303,
+            "faceConductor": false,
+            "section": "1st Violin",
+            "standId": null
+          },
+          {
+            "id": "9dff6657-e687-4e42-b6f8-cd20c92c2b89",
+            "instrumentId": "flute",
+            "x": 29,
+            "y": 26,
+            "rotation": -1.1195925167040914,
+            "faceConductor": false,
+            "section": "Flute",
+            "standId": null
+          },
+          {
+            "id": "74e8787e-cd68-4b28-ba6b-b0010ceecae4",
+            "instrumentId": "oboe",
+            "x": 33,
+            "y": 26,
+            "rotation": -0.03340978371184876,
+            "faceConductor": false,
+            "section": "Oboe",
+            "standId": null
+          },
+          {
+            "id": "bdb9e981-39a9-4355-bac3-bb16c431b1e6",
+            "instrumentId": "violin-desk",
+            "x": 17,
+            "y": 16,
+            "rotation": -51.958813174272166,
+            "faceConductor": false,
+            "section": "1st Violin",
+            "standId": null
+          },
+          {
+            "id": "eaf2c251-bbcb-47b0-bacc-f59dc1d64e0f",
+            "instrumentId": "violin-desk",
+            "x": 9,
+            "y": 7,
+            "rotation": -90.34882837404434,
+            "faceConductor": false,
+            "section": "1st Violin",
+            "standId": null
+          },
+          {
+            "id": "fbb44d3f-f168-4a35-9036-a5fbf3de307d",
+            "instrumentId": "violin-desk",
+            "x": 26,
+            "y": 15,
+            "rotation": -47.95807711174855,
+            "faceConductor": false,
+            "section": "1st Violin",
+            "standId": null
+          },
+          {
+            "id": "af29a725-f85a-4a4b-a09d-548b4b72809f",
+            "instrumentId": "viola-desk",
+            "x": 45,
+            "y": 15,
+            "rotation": 29.054604099077146,
+            "faceConductor": true,
+            "section": "Viola",
+            "standId": null
+          },
+          {
+            "id": "6953126b-f6bc-4998-8641-01ffba032446",
+            "instrumentId": "cello-desk",
+            "x": 49,
+            "y": 7,
+            "rotation": 88.08728603627691,
+            "faceConductor": false,
+            "section": "Cello",
+            "standId": null
+          },
+          {
+            "id": "6a419d0d-5e4f-4edb-a336-807a7e355157",
+            "instrumentId": "viola-desk",
+            "x": 53,
+            "y": 18,
+            "rotation": 47.290610042638534,
+            "faceConductor": true,
+            "section": "Viola",
+            "standId": null
+          },
+          {
+            "id": "da993ea1-0516-422b-98ba-79a487e3ec52",
+            "instrumentId": "viola-desk",
+            "x": 61,
+            "y": 15,
+            "rotation": 66.80140948635182,
+            "faceConductor": true,
+            "section": "Viola",
+            "standId": null
+          },
+          {
+            "id": "9b2be51a-d58c-4af6-b7d5-b272d5d68aed",
+            "instrumentId": "cello-desk",
+            "x": 57,
+            "y": 7,
+            "rotation": 88.08728603627691,
+            "faceConductor": false,
+            "section": "Cello",
+            "standId": null
+          },
+          {
+            "id": "21998673-376d-455f-bac0-189d8fdab473",
+            "instrumentId": "string-bass",
+            "x": 69,
+            "y": 6,
+            "rotation": 90,
+            "faceConductor": true,
+            "section": "Bass",
+            "standId": null
+          },
+          {
+            "id": "957923e9-e67a-4ed5-9af4-dc068b8f3d25",
+            "instrumentId": "string-bass",
+            "x": 69,
+            "y": 11,
+            "rotation": 80.21759296819272,
+            "faceConductor": true,
+            "section": "Bass",
+            "standId": null
+          },
+          {
+            "id": "8228c5e1-202e-4f48-bddf-f753e20f63a5",
+            "instrumentId": "clarinet",
+            "x": 37,
+            "y": 26,
+            "rotation": -0.8427297945623698,
+            "faceConductor": false,
+            "section": "Clarinet",
+            "standId": null
+          },
+          {
+            "id": "f023c28f-4c99-4942-94f7-bf4b6cead21a",
+            "instrumentId": "bassoon",
+            "x": 41,
+            "y": 26,
+            "rotation": -0.4274771249262921,
+            "faceConductor": false,
+            "section": "Bassoon",
+            "standId": null
+          },
+          {
+            "id": "c6e0f3d9-b2e6-4c15-acf6-8d8b85a67a72",
+            "instrumentId": "violin",
+            "figure": "female",
+            "x": 8,
+            "y": 17,
+            "rotation": -71.02959219151346,
+            "faceConductor": true,
+            "section": "1st Violin",
+            "standId": null
+          }
+        ],
+        "labels": [],
+        "hiddenSections": [],
+        "title": {
+          "project": "Untitled session",
+          "studio": "",
+          "date": "2026-11-28",
+          "notes": ""
+        },
+        "specs": [
+          {
+            "id": "violin",
+            "name": "Violin",
+            "short": "VIOLIN",
+            "category": "strings",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 5,
+              "max": 5,
+              "value": 5
+            },
+            "area": {
+              "min": 15,
+              "max": 18,
+              "value": 16.5
+            },
+            "standDistance": 2,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 2,
+            "usesStand": true,
+            "spaceMode": "row",
+            "notes": "Stand partners share one stand. Chairs angle inward toward the conductor."
+          },
+          {
+            "id": "violin-female",
+            "name": "Violin (female)",
+            "short": "VIOLIN",
+            "category": "strings",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 5,
+              "max": 5,
+              "value": 5
+            },
+            "area": {
+              "min": 15,
+              "max": 18,
+              "value": 16.5
+            },
+            "standDistance": 2,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 2,
+            "usesStand": true,
+            "spaceMode": "row",
+            "notes": "Same spacing as violin. Use either figure in a violin section."
+          },
+          {
+            "id": "viola",
+            "name": "Viola",
+            "short": "VIOLA",
+            "category": "strings",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 5,
+              "max": 5,
+              "value": 5
+            },
+            "area": {
+              "min": 15,
+              "max": 18,
+              "value": 16.5
+            },
+            "standDistance": 2,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 2,
+            "usesStand": true,
+            "spaceMode": "row",
+            "notes": "Same footprint family as the violins."
+          },
+          {
+            "id": "cello",
+            "name": "Cello",
+            "short": "CELLO",
+            "category": "strings",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 5,
+              "max": 5,
+              "value": 5
+            },
+            "area": {
+              "min": 20,
+              "max": 25,
+              "value": 22.5
+            },
+            "standDistance": 2,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 2,
+            "usesStand": true,
+            "spaceMode": "row",
+            "notes": "Wider than violins. Row spacing is 5 ft."
+          },
+          {
+            "id": "violin-desk",
+            "name": "Violin desk",
+            "short": "VN DESK",
+            "category": "strings",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 5,
+              "max": 5,
+              "value": 5
+            },
+            "area": {
+              "min": 15,
+              "max": 18,
+              "value": 16.5
+            },
+            "standDistance": 2,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 2,
+            "usesStand": false,
+            "spaceMode": "none",
+            "notes": "Two violins and one shared stand. Side spacing follows the violin default."
+          },
+          {
+            "id": "viola-desk",
+            "name": "Viola desk",
+            "short": "VA DESK",
+            "category": "strings",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 5,
+              "max": 5,
+              "value": 5
+            },
+            "area": {
+              "min": 15,
+              "max": 18,
+              "value": 16.5
+            },
+            "standDistance": 2,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 2,
+            "usesStand": false,
+            "spaceMode": "none",
+            "notes": "Two violas and one shared stand. Side spacing follows the viola default."
+          },
+          {
+            "id": "cello-desk",
+            "name": "Cello desk",
+            "short": "VC DESK",
+            "category": "strings",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 5,
+              "max": 5,
+              "value": 5
+            },
+            "area": {
+              "min": 20,
+              "max": 25,
+              "value": 22.5
+            },
+            "standDistance": 2,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 2,
+            "usesStand": false,
+            "spaceMode": "none",
+            "notes": "Two cellos and one shared stand. Side spacing follows the cello default."
+          },
+          {
+            "id": "string-bass",
+            "name": "Double bass",
+            "short": "BASS",
+            "category": "strings",
+            "width": {
+              "min": 4,
+              "max": 4,
+              "value": 4
+            },
+            "depth": {
+              "min": 5,
+              "max": 5,
+              "value": 5
+            },
+            "area": {
+              "min": 25,
+              "max": 30,
+              "value": 27.5
+            },
+            "standDistance": 2,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 1,
+            "usesStand": true,
+            "spaceMode": "row",
+            "notes": "Standing player. One player per stand."
+          },
+          {
+            "id": "flute",
+            "name": "Flute",
+            "short": "FLUTE",
+            "category": "woodwinds",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 4.5,
+              "max": 4.5,
+              "value": 4.5
+            },
+            "area": {
+              "min": 15,
+              "max": 18,
+              "value": 16.5
+            },
+            "standDistance": 1.5,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 1,
+            "usesStand": true,
+            "spaceMode": "row",
+            "notes": "Extra 6\u201312 in (default 9 in) to the player\u2019s right for the footjoint."
+          },
+          {
+            "id": "oboe",
+            "name": "Oboe",
+            "short": "OBOE",
+            "category": "woodwinds",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 4.5,
+              "max": 4.5,
+              "value": 4.5
+            },
+            "area": {
+              "min": 15,
+              "max": 18,
+              "value": 16.5
+            },
+            "standDistance": 1.5,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 1,
+            "usesStand": true,
+            "spaceMode": "row",
+            "notes": "Woodwind row spacing."
+          },
+          {
+            "id": "clarinet",
+            "name": "Clarinet",
+            "short": "CLARINET",
+            "category": "woodwinds",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 4.5,
+              "max": 4.5,
+              "value": 4.5
+            },
+            "area": {
+              "min": 15,
+              "max": 18,
+              "value": 16.5
+            },
+            "standDistance": 1.5,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 1,
+            "usesStand": true,
+            "spaceMode": "row",
+            "notes": "Woodwind row spacing."
+          },
+          {
+            "id": "bass-clarinet",
+            "name": "Bass clarinet",
+            "short": "BASS CLARINET",
+            "category": "woodwinds",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 4.5,
+              "max": 4.5,
+              "value": 4.5
+            },
+            "area": {
+              "min": 15,
+              "max": 18,
+              "value": 16.5
+            },
+            "standDistance": 1.5,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 1,
+            "usesStand": true,
+            "spaceMode": "row",
+            "notes": "Woodwind spacing. The bell curves beside the player."
+          },
+          {
+            "id": "bassoon",
+            "name": "Bassoon",
+            "short": "BASSOON",
+            "category": "woodwinds",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 4.5,
+              "max": 4.5,
+              "value": 4.5
+            },
+            "area": {
+              "min": 15,
+              "max": 18,
+              "value": 16.5
+            },
+            "standDistance": 1.5,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 1,
+            "usesStand": true,
+            "spaceMode": "row",
+            "notes": "Woodwind spacing."
+          },
+          {
+            "id": "contrabassoon",
+            "name": "Contrabassoon",
+            "short": "CONTRABASSOON",
+            "category": "woodwinds",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 4.5,
+              "max": 4.5,
+              "value": 4.5
+            },
+            "area": {
+              "min": 15,
+              "max": 18,
+              "value": 16.5
+            },
+            "standDistance": 1.5,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 1,
+            "usesStand": true,
+            "spaceMode": "row",
+            "notes": "Woodwind spacing. The coil needs the full width."
+          },
+          {
+            "id": "horn",
+            "name": "Horn",
+            "short": "HORN",
+            "category": "brass",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 4.5,
+              "max": 4.5,
+              "value": 4.5
+            },
+            "area": {
+              "min": 18,
+              "max": 25,
+              "value": 21.5
+            },
+            "standDistance": 1.5,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 1,
+            "usesStand": true,
+            "spaceMode": "row",
+            "notes": "2\u20133 ft of open air behind and to the right of the bell. Default is 2.5 ft."
+          },
+          {
+            "id": "trumpet",
+            "name": "Trumpet",
+            "short": "TRUMPET",
+            "category": "brass",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 5,
+              "max": 5,
+              "value": 5
+            },
+            "area": {
+              "min": 18,
+              "max": 25,
+              "value": 21.5
+            },
+            "standDistance": 2,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 1,
+            "usesStand": true,
+            "spaceMode": "row",
+            "notes": "Shared brass spacing with horns and tubas."
+          },
+          {
+            "id": "trombone",
+            "name": "Trombone",
+            "short": "TROMBONE",
+            "category": "brass",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 5,
+              "max": 5,
+              "value": 5
+            },
+            "area": {
+              "min": 22,
+              "max": 28,
+              "value": 25
+            },
+            "standDistance": 2,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 1,
+            "usesStand": true,
+            "spaceMode": "row",
+            "notes": "Row depth leaves room for 7th-position slide. The amber zone in front is the slide."
+          },
+          {
+            "id": "tuba",
+            "name": "Tuba",
+            "short": "TUBA",
+            "category": "brass",
+            "width": {
+              "min": 3.5,
+              "max": 3.5,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 5,
+              "max": 5,
+              "value": 5
+            },
+            "area": {
+              "min": 18,
+              "max": 25,
+              "value": 21.5
+            },
+            "standDistance": 2,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "playersPerStand": 1,
+            "usesStand": true,
+            "spaceMode": "row",
+            "notes": "Shared brass spacing with horns and trumpets."
+          },
+          {
+            "id": "timpani",
+            "name": "Timpani",
+            "short": "TIMPANI",
+            "category": "percussion",
+            "width": {
+              "min": 8,
+              "max": 10,
+              "value": 8
+            },
+            "depth": {
+              "min": 6,
+              "max": 8,
+              "value": 6
+            },
+            "area": {
+              "min": 48,
+              "max": 80,
+              "value": 48
+            },
+            "standDistance": 0,
+            "playersPerStand": 1,
+            "usesStand": false,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "spaceMode": "block",
+            "notes": "Set of 4. Minimum arc is 8 \u00d7 6 ft. Drums are drawn at real diameters."
+          },
+          {
+            "id": "snare-drum",
+            "name": "Snare drum",
+            "short": "SNARE",
+            "category": "percussion",
+            "width": {
+              "min": 3.5,
+              "max": 4.5,
+              "value": 4
+            },
+            "depth": {
+              "min": 3.5,
+              "max": 4.5,
+              "value": 4
+            },
+            "area": {
+              "min": 12,
+              "max": 20,
+              "value": 16
+            },
+            "standDistance": 0,
+            "playersPerStand": 1,
+            "usesStand": false,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "spaceMode": "row",
+            "notes": "Estimated. Not in the studio spacing table \u2014 edit to taste."
+          },
+          {
+            "id": "bass-drum",
+            "name": "Bass drum",
+            "short": "BASS DRUM",
+            "category": "percussion",
+            "width": {
+              "min": 4.5,
+              "max": 5.5,
+              "value": 5
+            },
+            "depth": {
+              "min": 4.5,
+              "max": 5.5,
+              "value": 5
+            },
+            "area": {
+              "min": 20,
+              "max": 30,
+              "value": 25
+            },
+            "standDistance": 0,
+            "playersPerStand": 1,
+            "usesStand": false,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "spaceMode": "row",
+            "notes": "Estimated concert bass drum. Edit to taste."
+          },
+          {
+            "id": "cymbals",
+            "name": "Cymbals",
+            "short": "CYMBALS",
+            "category": "percussion",
+            "width": {
+              "min": 3,
+              "max": 4,
+              "value": 3.5
+            },
+            "depth": {
+              "min": 3,
+              "max": 4,
+              "value": 3.5
+            },
+            "area": {
+              "min": 10,
+              "max": 16,
+              "value": 13
+            },
+            "standDistance": 0,
+            "playersPerStand": 1,
+            "usesStand": false,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "spaceMode": "row",
+            "notes": "Estimated. Edit to taste."
+          },
+          {
+            "id": "marimba",
+            "name": "Marimba",
+            "short": "MARIMBA",
+            "category": "percussion",
+            "width": {
+              "min": 8,
+              "max": 9.5,
+              "value": 8.5
+            },
+            "depth": {
+              "min": 4.2,
+              "max": 5.5,
+              "value": 4.8
+            },
+            "area": {
+              "min": 34,
+              "max": 52,
+              "value": 41
+            },
+            "standDistance": 0,
+            "playersPerStand": 1,
+            "usesStand": false,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "spaceMode": "block",
+            "notes": "Estimated 4.3-octave marimba. The section total is set on the percussion area."
+          },
+          {
+            "id": "percussion-area",
+            "name": "Percussion area",
+            "short": "PERCUSSION",
+            "category": "percussion",
+            "width": {
+              "min": 12,
+              "max": 20,
+              "value": 18
+            },
+            "depth": {
+              "min": 10,
+              "max": 16,
+              "value": 12.5
+            },
+            "area": {
+              "min": 150,
+              "max": 300,
+              "value": 225
+            },
+            "standDistance": 0,
+            "playersPerStand": 1,
+            "usesStand": false,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "spaceMode": "block",
+            "notes": "Section zone, 150\u2013300 sq ft. Resize it on the plot. Drag instruments inside it."
+          },
+          {
+            "id": "harp",
+            "name": "Harp",
+            "short": "HARP",
+            "category": "keyboards",
+            "width": {
+              "min": 5,
+              "max": 5,
+              "value": 5
+            },
+            "depth": {
+              "min": 6,
+              "max": 6,
+              "value": 6
+            },
+            "area": {
+              "min": 30,
+              "max": 30,
+              "value": 30
+            },
+            "standDistance": 0,
+            "playersPerStand": 1,
+            "usesStand": false,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "spaceMode": "block",
+            "notes": "5 \u00d7 6 ft including bench and pedal clearance."
+          },
+          {
+            "id": "piano",
+            "name": "Concert grand",
+            "short": "PIANO",
+            "category": "keyboards",
+            "width": {
+              "min": 10,
+              "max": 10,
+              "value": 10
+            },
+            "depth": {
+              "min": 10,
+              "max": 10,
+              "value": 10
+            },
+            "area": {
+              "min": 100,
+              "max": 100,
+              "value": 100
+            },
+            "standDistance": 0,
+            "playersPerStand": 1,
+            "usesStand": false,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "spaceMode": "block",
+            "notes": "9-ft grand. The 10 \u00d7 10 ft zone includes open lid, bench, and sightlines. The drawing is life size."
+          },
+          {
+            "id": "music-stand",
+            "name": "Music stand",
+            "short": "STAND",
+            "category": "other",
+            "width": {
+              "min": 1.6666666666666667,
+              "max": 1.6666666666666667,
+              "value": 1.667
+            },
+            "depth": {
+              "min": 1.5,
+              "max": 1.5,
+              "value": 1.5
+            },
+            "area": {
+              "min": 2.5,
+              "max": 2.5,
+              "value": 2.5
+            },
+            "standDistance": 0,
+            "playersPerStand": 1,
+            "usesStand": false,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "spaceMode": "none",
+            "notes": "Desk is 20 inches wide. Shared string stands are drawn automatically."
+          },
+          {
+            "id": "conductor-unit",
+            "name": "Conductor",
+            "short": "CONDUCTOR",
+            "category": "other",
+            "width": {
+              "min": 4,
+              "max": 4,
+              "value": 4
+            },
+            "depth": {
+              "min": 6.5,
+              "max": 6.5,
+              "value": 6.5
+            },
+            "area": {
+              "min": 26,
+              "max": 26,
+              "value": 26
+            },
+            "standDistance": 0,
+            "playersPerStand": 1,
+            "usesStand": false,
+            "extraRight": 0,
+            "bellBack": 0,
+            "bellRight": 0,
+            "slideFront": 0,
+            "spaceMode": "none",
+            "notes": "Podium, conductor, and 30-inch score stand. Players aim at this point. It stays on every plot."
+          }
+        ],
+        "conductorCentered": false
+      }
+    }
+  ]
+}

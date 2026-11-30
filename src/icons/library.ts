@@ -106,10 +106,18 @@ export function playerFeetPerUnit(): { x: number; y: number } {
   }
 }
 
-/** Conductor uses the same head width as the violinist. */
+/**
+ * Podium and the score desk stay at this size.
+ * The figure drawn on top of them is smaller — see conductorBodyFeetPerUnit.
+ */
 export function conductorFeetPerUnit(): number {
   const { x } = playerFeetPerUnit()
   return (HEAD_UNITS.violin * x) / HEAD_UNITS.conductor
+}
+
+/** Head and shoulders match the violinist. The old figure was about 1.6 times too big. */
+export function conductorBodyFeetPerUnit(): number {
+  return conductorFeetPerUnit() / 1.6
 }
 
 /**
@@ -120,12 +128,13 @@ export function conductorFeetPerUnit(): number {
 export function seatedImageBox(meta: IconMeta, chairW: number, chairD: number): { x: number; y: number; w: number; h: number } {
   const frame = CHAIR_FRAME[meta.id]
   const scale = playerFeetPerUnit()
+  // Horn is drawn in its own inch-like units. Match its head to the violinist, uniformly.
+  const horn = meta.id === 'horn'
+  const fpu = horn ? (HEAD_UNITS.violin * scale.x) / HEAD_UNITS.horn : 0
   const head = HEAD_UNITS[meta.id] ?? HEAD_UNITS.violin
-  const fit = head > 0 ? (HEAD_UNITS.violin / head) : 1
-  // Horn is a small procedural drawing; scale its own chair up to the target.
-  const procedural = meta.id === 'horn'
-  const fpuX = procedural && frame ? chairW / frame.w : scale.x * fit
-  const fpuY = procedural && frame ? chairD / frame.h : scale.y * fit
+  const fit = !horn && head > 0 ? HEAD_UNITS.violin / head : 1
+  const fpuX = horn ? fpu : scale.x * fit
+  const fpuY = horn ? fpu : scale.y * fit
   if (!frame) {
     return { x: -chairW / 2, y: -chairD / 2, w: meta.vbW * fpuX, h: meta.vbH * fpuY }
   }

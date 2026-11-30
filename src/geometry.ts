@@ -1,5 +1,5 @@
 import { deskMembers, deskParts, isDesk, playerStand } from './desks'
-import { chairClearanceFeet, chairDepthFeet, chairWidthFeet, familyOf, standFromChairFrontFeet } from './spacingRules'
+import { chairClearanceFeet, chairDepthFeet, chairWidthFeet, familyOf, rowPitchFeet, sideCenterFeet, standFromChairFrontFeet } from './spacingRules'
 import type { InstrumentSpec, Placement, Stage, Warning } from './types'
 import { iconBox, iconMeta, resolveIconId } from './icons/library'
 
@@ -320,14 +320,21 @@ export function warningsFor(placements: Placement[], specs: InstrumentSpec[]): W
   const players = placements.flatMap((p) =>
     isDesk(p.instrumentId) ? deskMembers(p, specs) : skipSpacing(p.instrumentId) ? [] : [p],
   )
-  for (let i = 0; i < players.length; i++) {
-    const a = players[i]
+  // Same bodies Fix spacing nudges: a desk is one anchor, not its two chairs.
+  // Chair-to-chair distance on an arc is shorter and was the false alarm.
+  const bodies = placements.filter((p) => familyOf(p.instrumentId) && !skipSpacing(p.instrumentId))
+  for (let i = 0; i < bodies.length; i++) {
+    const a = bodies[i]
     const sa = specOf(specs, a.instrumentId)
     if (sa.spaceMode === 'none') continue
     const A = axes(a.rotation)
-    for (let j = 0; j < players.length; j++) {
+    let sideGap = Infinity
+    let sideNeed = 0
+    let rowBody: Placement | null = null
+    let rowGap = Infinity
+    for (let j = 0; j < bodies.length; j++) {
       if (i === j) continue
-      const b = players[j]
+      const b = bodies[j]
       const sb = specOf(specs, b.instrumentId)
       if (a.id === b.id) continue
       if (a.standId && a.standId === b.standId) continue
@@ -338,22 +345,14 @@ export function warningsFor(placements: Placement[], specs: InstrumentSpec[]): W
       const absL = Math.abs(lateral)
       const absF = Math.abs(forward)
       if (sa.spaceMode === 'row' && sb.spaceMode === 'row') {
-        const dist = Math.hypot(dx, dy)
         const beside = absL >= absF && absF < sa.depth.value * 0.9
         const inline = absF > absL && absL < sa.width.value * 0.9
-        if (beside) {
-          let need = sa.width.min
-          if (lateral > 0) need += sa.extraRight
-          if (dist < need - 0.05) {
-            const level = dist < need * 0.85 ? 'red' : 'amber'
-            bump(a.id, level, `Side spacing ${dist.toFixed(2)} ft is under the ${need.toFixed(2)} ft minimum`)
-          }
-        } else if (inline) {
-          const need = sa.depth.min
-          if (dist < need - 0.05) {
-            const level = dist < need * 0.85 ? 'red' : 'amber'
-            bump(a.id, level, `Row spacing ${dist.toFixed(2)} ft is under the ${need.toFixed(2)} ft minimum`)
-          }
+        if (beside && absL < sideGap) {
+          sideGap = absL
+          sideNeed = pairNeed(a, b, 'side') + (lateral > 0 ? sa.extraRight : 0)
+        } else if (inline && absF < rowGap) {
+          rowBody = b
+          rowGap = absF
         }
       }
       if (sa.bellBack > 0) {
@@ -374,6 +373,17 @@ export function warningsFor(placements: Placement[], specs: InstrumentSpec[]): W
         }
       }
     }
+    // Only the nearest neighbor on each axis. A farther pair on an arc is a
+    // shorter straight line and was a false alarm.
+    if (sideGap < sideNeed - 0.05) {
+      const level = sideGap < sideNeed * 0.85 ? 'red' : 'amber'
+      bump(a.id, level, `Side spacing ${sideGap.toFixed(2)} ft is under the ${sideNeed.toFixed(2)} ft minimum`)
+    }
+    if (rowBody && rowGap < pairNeed(a, rowBody, 'row') - 0.05) {
+      const need = pairNeed(a, rowBody, 'row')
+      const level = rowGap < need * 0.85 ? 'red' : 'amber'
+      bump(a.id, level, `Row spacing ${rowGap.toFixed(2)} ft is under the ${need.toFixed(2)} ft minimum`)
+    }
   }
   const figures = players.map((p) => ({ p, parts: clearanceParts(p, specs) }))
   for (let i = 0; i < figures.length; i++) {
@@ -392,6 +402,17 @@ export function warningsFor(placements: Placement[], specs: InstrumentSpec[]): W
     }
   }
   return [...map.entries()].map(([id, info]) => ({ id, ...info }))
+}
+
+function pairNeed(a: Placement, b: Placement, axis: 'side' | 'row'): number {
+  const fa = familyOf(a.instrumentId)
+  const fb = familyOf(b.instrumentId)
+  if (!fa || !fb) return axis === 'side' ? 3.5 : 5
+  const base = axis === 'side'
+    ? Math.max(sideCenterFeet(fa), sideCenterFeet(fb))
+    : Math.max(rowPitchFeet(fa), rowPitchFeet(fb))
+  const extra = (p: Placement) => (axis === 'side' && isDesk(p.instrumentId) ? base / 2 : 0)
+  return base + extra(a) + extra(b)
 }
 
 /** True when two drawings overlap by more than a hair. */

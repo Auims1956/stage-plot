@@ -30,7 +30,8 @@ export function fixSpacing(plot: Plot, selectedIds: string[]): { plot: Plot; mov
   const movable = new Set(
     placements.filter((p) => canNudge(p, limited, chosen)).map((p) => p.id),
   )
-  const locked = straightenDeskLines(placements.filter((p) => movable.has(p.id)))
+  const movablePlacements = placements.filter((p) => movable.has(p.id))
+  const locked = straightenDeskLines(movablePlacements)
   const scope = placements.filter((p) => movable.has(p.id))
   for (let pass = 0; pass < 6; pass++) {
     const snapshot = placements.map((p) => ({ id: p.id, x: p.x, y: p.y }))
@@ -42,7 +43,6 @@ export function fixSpacing(plot: Plot, selectedIds: string[]): { plot: Plot; mov
     }
     if (passMove < 0.02) break
   }
-
   const movedIds = placements
     .filter((p) => {
       const before = plot.placements.find((q) => q.id === p.id)
@@ -131,11 +131,11 @@ function straightenDeskLines(placements: Placement[]): Set<string> {
       const dl = projected[i].l - projected[i - 1].l
       if (df > 0.4 && Math.abs(dl) < 1.2) run.push(projected[i])
       else {
-        if (run.length >= 2) runs.push(run)
+        if (run.length >= 3) runs.push(run)
         run = [projected[i]]
       }
     }
-    if (run.length >= 2) runs.push(run)
+    if (run.length >= 3) runs.push(run)
     for (const row of runs) {
       const pitch = rowPitchFeet('strings')
       // Keep the desk closest to the conductor where it is, and pull every desk behind it up to a 5 ft pitch.
