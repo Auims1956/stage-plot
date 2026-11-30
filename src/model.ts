@@ -84,21 +84,17 @@ export function withStage(plot: Plot, stage: Stage): Plot {
 
 export function movePlacements(plot: Plot, ids: string[], dx: number, dy: number): Plot {
   const idset = new Set(ids)
-  const standIds = new Set(
-    plot.placements.filter((p) => idset.has(p.id) && p.standId).map((p) => p.standId),
-  )
   let movedConductor = false
   const placements = plot.placements.map((p) => {
-    const hit = idset.has(p.id) || (p.standId && standIds.has(p.standId))
-    if (!hit) return p
+    if (!idset.has(p.id)) return p
     if (p.instrumentId === 'conductor-unit') movedConductor = true
-    return { ...p, x: p.x + dx, y: p.y + dy }
+    return { ...p, x: p.x + dx, y: p.y + dy, rotation: p.rotation }
   })
-  return applyFacing({
+  return {
     ...plot,
     placements,
     conductorCentered: movedConductor ? false : plot.conductorCentered,
-  })
+  }
 }
 
 export function setRotation(plot: Plot, id: string, rotation: number, manual: boolean): Plot {
@@ -386,6 +382,7 @@ export function finishGesture(
   movedIds: string[],
   step: number,
   respect: boolean,
+  keepRotation = false,
 ): Plot {
   let placements = plot.placements
   if (step > 0 && movedIds.length) {
@@ -393,12 +390,13 @@ export function finishGesture(
     if (primary) {
       const sx = snap(primary.x, step) - primary.x
       const sy = snap(primary.y, step) - primary.y
-      const ids = new Set(partnerIds(placements, movedIds))
+      const ids = new Set(movedIds)
       placements = placements.map((p) => (ids.has(p.id) ? { ...p, x: p.x + sx, y: p.y + sy } : p))
     }
   }
-  if (respect) placements = resolveSpacing(placements, plot.specs, partnerIds(placements, movedIds))
-  return syncLabels(applyFacing({ ...plot, placements }))
+  if (respect) placements = resolveSpacing(placements, plot.specs, movedIds)
+  const next = syncLabels({ ...plot, placements })
+  return keepRotation ? next : applyFacing(next)
 }
 
 export function partnerIds(placements: Placement[], ids: string[]): string[] {

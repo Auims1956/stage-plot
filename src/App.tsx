@@ -12,7 +12,6 @@ import {
   finishGesture,
   movePlacements,
   pairIntoStands,
-  partnerIds,
   patchMany,
   patchPlacement,
   reaim,
@@ -128,13 +127,12 @@ export default function App() {
         event.preventDefault()
         setSpaceDown(true)
       }
-      const step = event.shiftKey || store.snap === 'fine' ? 0.5 : store.snap === 'foot' ? 1 : store.snap === 'grid' ? plot.stage.grid || 1 : 0.5
+      const step = event.shiftKey ? 0.5 : 1 / 12
       const nudge = (dx: number, dy: number) => {
         if (!selected.length) return
         event.preventDefault()
-        const ids = partnerIds(plot.placements, selected)
         store.begin()
-        store.live(finishGesture(movePlacements(plot, ids, dx, dy), ids, 0, false))
+        store.live(finishGesture(movePlacements(plot, selected, dx, dy), selected, 0, false, true))
         store.commit()
       }
       if (event.key === 'ArrowLeft') nudge(-step, 0)

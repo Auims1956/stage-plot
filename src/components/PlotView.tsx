@@ -184,6 +184,7 @@ export function PlotContent({
               frame={frame}
               level={warn.get(p.id)}
               selected={selectedSet.has(p.id)}
+              showHandle={selected.length === 1 && selectedSet.has(p.id)}
             />
           )}
         </g>
@@ -307,14 +308,16 @@ function SelectionChrome({
   frame,
   level,
   selected,
+  showHandle,
 }: {
   placement: Placement
   specs: Plot['specs']
   frame: Frame
   level?: 'amber' | 'red'
   selected: boolean
+  showHandle: boolean
 }) {
-  const color = level === 'red' ? '#b91c1c' : level === 'amber' ? '#c2410c' : '#8d5a32'
+  const color = selected ? '#1d4ed8' : level === 'red' ? '#b91c1c' : '#c2410c'
   const handle = rotateHandle(placement, specs)
   const hloc = toLocal(frame, handle.x, handle.y)
   const anchor = toLocal(frame, placement.x, placement.y)
@@ -347,19 +350,19 @@ function SelectionChrome({
         return (
           <g key={index} transform={`translate(${loc.x} ${loc.y}) rotate(${spin})`}>
             <rect
-              x={-box.ax - 0.12}
-              y={-box.ay - 0.12}
-              width={box.w + 0.24}
-              height={box.h + 0.24}
-              fill="none"
+              x={-box.ax - 0.16}
+              y={-box.ay - 0.16}
+              width={box.w + 0.32}
+              height={box.h + 0.32}
+              fill={selected ? 'rgba(29,78,216,0.16)' : 'none'}
               stroke={color}
-              strokeWidth={selected ? 0.045 : 0.06}
-              strokeDasharray={selected ? '0.18 0.12' : undefined}
+              strokeWidth={selected ? 0.11 : 0.06}
+              strokeDasharray={selected ? undefined : '0.18 0.12'}
             />
           </g>
         )
       })}
-      {selected && placement.instrumentId !== 'percussion-area' && (
+      {showHandle && placement.instrumentId !== 'percussion-area' && (
         <g>
           <line x1={anchor.x} y1={anchor.y} x2={hloc.x} y2={hloc.y} stroke={color} strokeWidth={0.03} />
           <circle cx={hloc.x} cy={hloc.y} r={0.28} fill="#fbfaf6" stroke={color} strokeWidth={0.05} />

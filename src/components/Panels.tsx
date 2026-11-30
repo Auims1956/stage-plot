@@ -687,7 +687,8 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
         <li>Drag a player from the palette. They turn to face the conductor.</li>
         <li>Scroll or pinch to zoom toward the cursor, from 25% to 800%. The + and − buttons use the same range.</li>
         <li>Drag empty stage to pan the view. The cursor is a hand while you pan. Shift-drag empty stage to box-select. A click on empty stage clears the selection.</li>
-        <li>Arrow keys nudge. Shift nudges by 6 inches.</li>
+        <li>Shift-click or Ctrl-click adds or removes one icon. Ctrl+A selects all. Esc clears the selection.</li>
+        <li>Drag any selected icon and the whole group moves together. Arrow keys nudge the selection 1 inch. Shift+arrow nudges 6 inches. One group move is one undo.</li>
         <li>Drag the round handle to rotate. Hold Shift to snap to 15°.</li>
         <li>A violin, viola, or cello desk is two players on 18 in chairs with 2 ft of clear space between them, and one stand whose near edge is 2 ft in front of the chairs.</li>
         <li>Strings, basses, and brass put the stand’s near edge 2 ft in front of the chair. Woodwinds and horns put it 1.5 ft in front. The conductor, harp, and piano have no stand. The grid is 1 ft.</li>

@@ -182,7 +182,6 @@ export function StageCanvas({
       return
     }
     const world = worldFromEvent(event)
-    const additive = event.shiftKey
     if (selected.length === 1) {
       const only = plot.placements.find((p) => p.id === selected[0])
       if (only) {
@@ -197,18 +196,18 @@ export function StageCanvas({
     }
     const hit = [...plot.placements].reverse().find((p) => pointInRotatedIcon(world.x, world.y, p, plot.specs))
     if (hit) {
-      const ids = additive
-        ? selected.includes(hit.id)
-          ? selected.filter((id) => id !== hit.id)
-          : [...selected, hit.id]
-        : selected.includes(hit.id)
-          ? selected
-          : [hit.id]
-      setSelected(partnerIds(plot.placements, ids))
+      const toggle = event.shiftKey || event.ctrlKey || event.metaKey
+      if (toggle) {
+        const next = selected.includes(hit.id) ? selected.filter((id) => id !== hit.id) : [...selected, hit.id]
+        setSelected(next)
+        return
+      }
+      const ids = selected.includes(hit.id) ? selected : partnerIds(plot.placements, [hit.id])
+      setSelected(ids)
       onBegin()
       drag.current = {
         kind: 'move',
-        ids: partnerIds(plot.placements, selected.includes(hit.id) && !additive ? selected : [hit.id]),
+        ids,
         startX: world.x,
         startY: world.y,
         origin: plot,
@@ -379,7 +378,7 @@ export function StageCanvas({
       return
     }
     if (current.kind === 'move') {
-      onLive(finishGesture(plot, current.ids, event.altKey ? 0 : step, respectSpacing && !event.altKey))
+      onLive(finishGesture(plot, current.ids, event.altKey ? 0 : step, respectSpacing && !event.altKey, true))
     }
     onCommit()
   }
