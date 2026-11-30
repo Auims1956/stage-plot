@@ -83,8 +83,15 @@ export function rowPitchFeet(family: SpacingFamily): number {
  * Player anchor (chair center) to the stand lip, along the facing direction.
  * `nearEdgeFromChairFrontFeet` is the near edge, so the lip is that far past the chair front.
  */
+/** Share of the stand drawing that sits upstage of the lip, toward the player. */
+export const STAND_TOWARD_PLAYER_FEET = (340 - 188) / 340
+
+/**
+ * Player anchor to the stand's lip. The lip is just downstage of the near edge,
+ * because the drawing's foot extends past the ledge toward the player.
+ */
 export function anchorToStandLipFeet(nearEdgeFromChairFrontFeet: number): number {
-  return CHAIR_DEPTH_FEET / 2 + nearEdgeFromChairFrontFeet
+  return CHAIR_DEPTH_FEET / 2 + nearEdgeFromChairFrontFeet + STAND_TOWARD_PLAYER_FEET
 }
 
 /** Spacing footprint centered on the player anchor. Others stay a 24 in square. */

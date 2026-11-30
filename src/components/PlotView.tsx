@@ -1,5 +1,6 @@
 import { deskParts, isDesk, playerStand } from '../desks'
-import { iconBox, iconDataUrl, iconMeta, resolveIconId } from '../icons/library'
+import { iconBox, iconDataUrl, iconMeta, resolveIconId, seatedImageBox } from '../icons/library'
+import { chairDepthFeet, chairWidthFeet, familyOf, standFromChairFrontFeet } from '../spacingRules'
 import {
   blockZone,
   rotateHandle,
@@ -174,6 +175,8 @@ export function PlotContent({
             <ConductorUnit x={p.x} y={p.y} rotation={p.rotation} frame={frame} />
           ) : isDesk(p.instrumentId) ? (
             <DeskUnit placement={p} specs={plot.specs} frame={frame} />
+          ) : familyOf(resolveIconId(p.instrumentId, p.figure)) ? (
+            <SeatedUnit placement={p} frame={frame} />
           ) : (
             <PlayerFigure placement={p} specs={plot.specs} frame={frame} />
           )}
@@ -231,6 +234,50 @@ function StageRuler({ frame }: { frame: Frame }) {
   )
 }
 
+const STAND_WIDTH = 676 / 340
+
+function SeatedUnit({ placement, frame }: { placement: Placement; frame: Frame }) {
+  const id = resolveIconId(placement.instrumentId, placement.figure)
+  const loc = toLocal(frame, placement.x, placement.y)
+  return (
+    <g transform={`translate(${loc.x} ${loc.y}) rotate(${placement.rotation})`}>
+      <ChairGlyph id={id} owner={placement.id} />
+      <StandGlyph id={id} owner={placement.id} />
+    </g>
+  )
+}
+
+function ChairGlyph({ id, owner }: { id: string; owner: string }) {
+  const family = familyOf(id)
+  const meta = iconMeta(id)
+  const href = iconDataUrl(id)
+  if (!family || !meta || !href) return null
+  const w = chairWidthFeet(family)
+  const d = chairDepthFeet(family)
+  const image = seatedImageBox(meta, w, d)
+  return (
+    <g>
+      <rect className="chair-outline" data-owner={owner} x={-w / 2} y={-d / 2} width={w} height={d} fill="none" stroke="#111" strokeWidth={0.035} />
+      <image href={href} x={image.x} y={image.y} width={image.w} height={image.h} />
+    </g>
+  )
+}
+
+function StandGlyph({ id, owner }: { id: string; owner: string }) {
+  const family = familyOf(id)
+  const href = iconDataUrl('music-stand')
+  if (!family || !href) return null
+  const near = chairDepthFeet(family) / 2 + standFromChairFrontFeet(family)
+  return (
+    <g className="stand-outline" data-owner={owner} transform={`translate(0 ${near})`}>
+      <rect x={-STAND_WIDTH / 2} y={0} width={STAND_WIDTH} height={1} fill="none" stroke="#111" strokeWidth={0.03} />
+      <g transform="translate(0 0.5) rotate(180)">
+        <image href={href} x={-STAND_WIDTH / 2} y={-0.5} width={STAND_WIDTH} height={1} />
+      </g>
+    </g>
+  )
+}
+
 function PlayerFigure({
   placement,
   specs,
@@ -260,11 +307,17 @@ function DeskUnit({
 }) {
   const parts = deskParts(placement, specs)
   if (!parts) return null
+  const loc = toLocal(frame, placement.x, placement.y)
+  const half = parts.gap / 2
   return (
-    <g>
-      <Figure id={parts.player} x={parts.left.x} y={parts.left.y} rotation={parts.rotation} frame={frame} />
-      <Figure id={parts.player} x={parts.right.x} y={parts.right.y} rotation={parts.rotation} frame={frame} />
-      <Figure id="music-stand" x={parts.stand.x} y={parts.stand.y} rotation={parts.rotation} frame={frame} />
+    <g transform={`translate(${loc.x} ${loc.y}) rotate(${parts.rotation})`}>
+      <g transform={`translate(${half} 0)`}>
+        <ChairGlyph id={parts.player} owner={placement.id} />
+      </g>
+      <g transform={`translate(${-half} 0)`}>
+        <ChairGlyph id={parts.player} owner={placement.id} />
+      </g>
+      <StandGlyph id={parts.player} owner={placement.id} />
     </g>
   )
 }
@@ -344,9 +397,15 @@ function SelectionChrome({
     <g>
       {marks.map((mark, index) => {
         const meta = iconMeta(mark.id)
-        const box = meta ? iconBox(meta) : { w: 2, h: 3, ax: 1, ay: 1 }
+        const family = familyOf(mark.id)
+        if (mark.id === 'music-stand' && (parts || familyOf(resolveIconId(placement.instrumentId, placement.figure)))) return null
+        const box = family
+          ? { w: chairWidthFeet(family), h: chairDepthFeet(family), ax: chairWidthFeet(family) / 2, ay: chairDepthFeet(family) / 2 }
+          : meta
+            ? iconBox(meta)
+            : { w: 2, h: 3, ax: 1, ay: 1 }
         const loc = toLocal(frame, mark.x, mark.y)
-        const spin = placement.rotation + (meta?.baseRotation ?? 0)
+        const spin = family ? placement.rotation : placement.rotation + (meta?.baseRotation ?? 0)
         return (
           <g key={index} transform={`translate(${loc.x} ${loc.y}) rotate(${spin})`}>
             <rect

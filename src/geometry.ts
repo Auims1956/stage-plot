@@ -1,5 +1,5 @@
 import { deskMembers, deskParts, isDesk, playerStand } from './desks'
-import { chairClearanceFeet } from './spacingRules'
+import { chairClearanceFeet, chairDepthFeet, chairWidthFeet, familyOf, standFromChairFrontFeet } from './spacingRules'
 import type { InstrumentSpec, Placement, Stage, Warning } from './types'
 import { iconBox, iconMeta, resolveIconId } from './icons/library'
 
@@ -552,15 +552,17 @@ export function pointInRotatedIcon(
 ): boolean {
   const parts = deskParts(placement, specs)
   if (parts) {
-    const player = iconMeta(parts.player)
-    const stand = iconMeta('music-stand')
-    if (player) {
-      const box = iconBox(player)
-      const spin = placement.rotation + player.baseRotation
-      if (pointInDrawn(px, py, parts.left, spin, box) || pointInDrawn(px, py, parts.right, spin, box)) return true
+    const box = chairHitBox(parts.player)
+    if (box && (pointInDrawn(px, py, parts.left, placement.rotation, box) || pointInDrawn(px, py, parts.right, placement.rotation, box))) {
+      return true
     }
-    if (stand && pointInDrawn(px, py, parts.stand, placement.rotation + stand.baseRotation, iconBox(stand))) return true
-    return false
+    return inSharedStand(px, py, placement)
+  }
+  const family = familyOf(resolveIconId(placement.instrumentId, placement.figure))
+  if (family) {
+    const box = chairHitBox(resolveIconId(placement.instrumentId, placement.figure))
+    if (box && pointInDrawn(px, py, placement, placement.rotation, box)) return true
+    return inSharedStand(px, py, placement)
   }
   const baked = playerStand(placement, specs)
   const stand = baked ? iconMeta('music-stand') : undefined
@@ -572,6 +574,27 @@ export function pointInRotatedIcon(
     return Math.hypot(dx, dy) < 1.2
   }
   return pointInDrawn(px, py, placement, placement.rotation + meta.baseRotation, iconBox(meta))
+}
+
+function chairHitBox(id: string): { ax: number; ay: number; w: number; h: number } | null {
+  const family = familyOf(id)
+  if (!family) return null
+  const w = chairWidthFeet(family)
+  const d = chairDepthFeet(family)
+  return { ax: w / 2, ay: d / 2, w, h: d }
+}
+
+function inSharedStand(px: number, py: number, placement: Placement): boolean {
+  const player = placement.instrumentId.endsWith('-desk')
+    ? placement.instrumentId.replace(/-desk$/, '')
+    : resolveIconId(placement.instrumentId, placement.figure)
+  const family = familyOf(player)
+  if (!family) return false
+  const A = axes(placement.rotation)
+  const lateral = (px - placement.x) * A.right.x + (py - placement.y) * A.right.y
+  const forward = (px - placement.x) * A.front.x + (py - placement.y) * A.front.y
+  const near = chairDepthFeet(family) / 2 + standFromChairFrontFeet(family)
+  return Math.abs(lateral) <= 676 / 340 / 2 + 0.08 && forward >= near - 0.05 && forward <= near + 1.05
 }
 
 export function resolveSpacing(

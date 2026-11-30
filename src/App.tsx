@@ -416,7 +416,7 @@ export default function App() {
                 ? `${selected.length} selected player${selected.length === 1 ? '' : 's'}`
                 : 'everyone on the plot'
               const ok = window.confirm(
-                `Snap ${scope} onto the studio spacing? Each section keeps its place, order, and facing, and you can undo this.`,
+                `Nudge ${scope} onto the studio gaps? The shape stays as it is, and you can undo this.`,
               )
               if (!ok) return
               const fixed = fixSpacing(plot, selected)

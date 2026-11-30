@@ -53,6 +53,24 @@ export interface IconBox {
   ay: number
 }
 
+/**
+ * Place the traced drawing so its chair fills `chairW` by `chairD`.
+ * The chair in the art is `chairUnits` wide (or the span, for the violin).
+ * The full height of the drawing maps onto the chair depth, so feet stay on the
+ * chair's front edge. The instrument may stick out past the sides.
+ */
+export function seatedImageBox(meta: IconMeta, chairW: number, chairD: number): { x: number; y: number; w: number; h: number } {
+  const units = meta.chairUnits > 0 ? meta.chairUnits : meta.spanUnits
+  const fpuX = units > 0 ? chairW / units : 1
+  const chairLeft = meta.anchorX - units / 2
+  return {
+    x: -chairW / 2 - chairLeft * fpuX,
+    y: -chairD / 2,
+    w: meta.vbW * fpuX,
+    h: chairD,
+  }
+}
+
 export function iconBox(meta: IconMeta): IconBox {
   const fpu = feetPerUnit(meta)
   return {

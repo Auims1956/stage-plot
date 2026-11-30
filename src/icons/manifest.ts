@@ -407,7 +407,7 @@ export const ICON_META: Record<string, IconMeta> = {
     "chairUnits": 0,
     "shoulderUnits": 0,
     "spanUnits": 524,
-    "spanFeet": 2,
+    "spanFeet": 1.541176,
     "baseRotation": 180
   },
   "conductor-stand": {
