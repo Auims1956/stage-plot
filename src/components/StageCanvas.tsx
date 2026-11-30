@@ -5,12 +5,54 @@ import {
   rotateHandle,
   snap,
   stageFrame,
+  toLocal,
   toWorld,
 } from '../geometry'
+import { deskParts, isDesk, playerStand } from '../desks'
 import { finishGesture, movePlacements, partnerIds, setRotation } from '../model'
-import type { Plot, SnapMode, Warning } from '../types'
+import type { Placement, Plot, SnapMode, Warning } from '../types'
 import { wheelZoomFactor, zoomAt } from '../zoom'
 import { PlotContent } from './PlotView'
+
+const ALIGN_FEET = 0.35
+
+function standAt(plot: Plot, placement: Placement): { x: number; y: number } | null {
+  if (isDesk(placement.instrumentId)) {
+    const parts = deskParts(placement, plot.specs)
+    return parts ? parts.stand : null
+  }
+  const stand = playerStand(placement, plot.specs)
+  return stand ? { x: stand.x, y: stand.y } : null
+}
+
+/** Soft-align a dragged stand with another stand's x or y. */
+function alignToStands(
+  plot: Plot,
+  ids: string[],
+  primary: Placement,
+  dx: number,
+  dy: number,
+): { dx: number; dy: number; guides: { x: number | null; y: number | null } } {
+  const moving = new Set(ids)
+  const here = standAt(plot, { ...primary, x: primary.x + dx, y: primary.y + dy })
+  if (!here) return { dx, dy, guides: { x: null, y: null } }
+  let bestX: { d: number; x: number } | null = null
+  let bestY: { d: number; y: number } | null = null
+  for (const other of plot.placements) {
+    if (moving.has(other.id)) continue
+    const stand = standAt(plot, other)
+    if (!stand) continue
+    const adx = Math.abs(stand.x - here.x)
+    const ady = Math.abs(stand.y - here.y)
+    if (adx < ALIGN_FEET && adx > 0.01 && (!bestX || adx < bestX.d)) bestX = { d: adx, x: stand.x }
+    if (ady < ALIGN_FEET && ady > 0.01 && (!bestY || ady < bestY.d)) bestY = { d: ady, y: stand.y }
+  }
+  return {
+    dx: bestX ? dx + (bestX.x - here.x) : dx,
+    dy: bestY ? dy + (bestY.y - here.y) : dy,
+    guides: { x: bestX ? bestX.x : null, y: bestY ? bestY.y : null },
+  }
+}
 
 export interface View {
   px: number
@@ -116,6 +158,7 @@ export function StageCanvas({
   const viewRef = useRef(view)
   viewRef.current = view
   const [marquee, setMarquee] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
+  const [guides, setGuides] = useState<{ x: number | null; y: number | null }>({ x: null, y: null })
   const [grabbing, setGrabbing] = useState(false)
   const [overIcon, setOverIcon] = useState(false)
   const frame = stageFrame(plot.stage)
@@ -310,12 +353,18 @@ export function StageCanvas({
     if (current.kind === 'move') {
       let dx = world.x - current.startX
       let dy = world.y - current.startY
-      if (step > 0 && !event.altKey) {
-        const primary = current.origin.placements.find((p) => p.id === current.ids[0])
-        if (primary) {
-          dx = snap(primary.x + dx, step) - primary.x
-          dy = snap(primary.y + dy, step) - primary.y
-        }
+      const primary = current.origin.placements.find((p) => p.id === current.ids[0])
+      if (primary && step > 0 && !event.altKey) {
+        dx = snap(primary.x + dx, step) - primary.x
+        dy = snap(primary.y + dy, step) - primary.y
+      }
+      if (primary && !event.altKey) {
+        const lined = alignToStands(current.origin, current.ids, primary, dx, dy)
+        dx = lined.dx
+        dy = lined.dy
+        setGuides(lined.guides)
+      } else {
+        setGuides({ x: null, y: null })
       }
       onLive(movePlacements(current.origin, current.ids, dx, dy))
       return
@@ -360,6 +409,7 @@ export function StageCanvas({
     drag.current = null
     setGrabbing(false)
     setMarquee(null)
+    setGuides({ x: null, y: null })
     if (!current) return
     if (current.kind === 'marquee') {
       const world = worldFromEvent(event)
@@ -422,6 +472,32 @@ export function StageCanvas({
           selected={selected}
           warnings={warnings}
         />
+        {(guides.x != null || guides.y != null) && (
+          <g className="align-guides" pointerEvents="none">
+            {guides.x != null && (
+              <line
+                x1={toLocal(frame, guides.x, 0).x}
+                y1={-2}
+                x2={toLocal(frame, guides.x, 0).x}
+                y2={frame.height + 2}
+                stroke="#8d5a32"
+                strokeWidth={0.03}
+                strokeDasharray="0.15 0.12"
+              />
+            )}
+            {guides.y != null && (
+              <line
+                x1={-2}
+                y1={toLocal(frame, 0, guides.y).y}
+                x2={frame.width + 2}
+                y2={toLocal(frame, 0, guides.y).y}
+                stroke="#8d5a32"
+                strokeWidth={0.03}
+                strokeDasharray="0.15 0.12"
+              />
+            )}
+          </g>
+        )}
         {marquee && (
           <rect
             x={marquee.x}

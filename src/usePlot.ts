@@ -31,7 +31,7 @@ export function usePlotStore() {
     present: boot.plots.find((p) => p.id === boot.activePlotId) ?? boot.plots[0],
     future: [],
   }))
-  const [snap, setSnap] = useState<'off' | 'grid' | 'foot' | 'fine'>('grid')
+  const [snap, setSnap] = useState<'off' | 'grid' | 'foot' | 'fine'>('off')
   const [respectSpacing, setRespectSpacing] = useState(true)
   const [showSpacing, setShowSpacing] = useState(false)
   const [showLabels, setShowLabels] = useState(true)

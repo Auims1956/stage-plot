@@ -208,7 +208,7 @@ function lockNeighbors(placements: Placement[]): Link[] {
         const absL = Math.abs(lateral)
         const absF = Math.abs(forward)
         if (absL < 0.2 && absF < 0.2) continue
-        if (absL >= absF && absL <= MAX_NEIGHBOR_FEET && !someoneBetween(bodies, a, b, 'side')) {
+        if (absL >= absF && absL <= MAX_NEIGHBOR_FEET && absF < 4.5) {
           if (lateral > 0 && absL < sideGap) {
             side = b
             sideGap = absL

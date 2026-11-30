@@ -345,7 +345,9 @@ export function warningsFor(placements: Placement[], specs: InstrumentSpec[]): W
       const absL = Math.abs(lateral)
       const absF = Math.abs(forward)
       if (sa.spaceMode === 'row' && sb.spaceMode === 'row') {
-        const beside = absL >= absF && absF < sa.depth.value * 0.9
+        // A staggered pair (more than about a foot forward as well as sideways)
+        // is not a side-by-side desk row. The 7 ft rule is for that straight row.
+        const beside = absL >= absF && absF < 1.25
         const inline = absF > absL && absL < sa.width.value * 0.9
         if (beside && absL < sideGap) {
           sideGap = absL

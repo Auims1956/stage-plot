@@ -1,5 +1,5 @@
 import { deskParts, isDesk, playerStand } from '../desks'
-import { conductorBodyFeetPerUnit, conductorFeetPerUnit, iconBox, iconDataUrl, iconMeta, resolveIconId, seatedImageBox } from '../icons/library'
+import { conductorFeetPerUnit, iconBox, iconDataUrl, iconMeta, resolveIconId, seatedImageBox } from '../icons/library'
 import { chairDepthFeet, chairWidthFeet, familyOf, standFromChairFrontFeet } from '../spacingRules'
 import {
   blockZone,
@@ -252,23 +252,6 @@ function SeatedUnit({ placement, frame }: { placement: Placement; frame: Frame }
   )
 }
 
-function ChairShape({ w, d }: { w: number; d: number }) {
-  const back = Math.min(0.42, d * 0.22)
-  return (
-    <g>
-      <rect x={-w / 2} y={-d / 2} width={w} height={d} rx={0.12} fill="#fff" stroke="#111" strokeWidth={0.04} />
-      <path
-        d={`M ${-w / 2 + 0.1} ${-d / 2 + back} Q 0 ${-d / 2 + back - 0.16} ${w / 2 - 0.1} ${-d / 2 + back}`}
-        fill="none"
-        stroke="#111"
-        strokeWidth={0.03}
-      />
-      <line x1={-w / 2 + 0.12} y1={-d / 2 + back} x2={-w / 2 + 0.12} y2={d / 2 - 0.08} stroke="#111" strokeWidth={0.025} />
-      <line x1={w / 2 - 0.12} y1={-d / 2 + back} x2={w / 2 - 0.12} y2={d / 2 - 0.08} stroke="#111" strokeWidth={0.025} />
-    </g>
-  )
-}
-
 function ChairGlyph({ id, owner }: { id: string; owner: string }) {
   const family = familyOf(id)
   const meta = iconMeta(id)
@@ -277,27 +260,10 @@ function ChairGlyph({ id, owner }: { id: string; owner: string }) {
   const w = chairWidthFeet(family)
   const d = chairDepthFeet(family)
   const image = seatedImageBox(meta, w, d)
-  // Winds, horns, and basses keep the violinist's size. Only the chair/stool is stretched to 24 in square.
-  const square = family === 'woodwinds' || family === 'basses'
-  const clipId = `player-body-${owner}-${id}`
   return (
     <g>
       <rect className="chair-outline" data-owner={owner} x={-w / 2} y={-d / 2} width={w} height={d} fill="none" stroke="none" />
-      {square && <ChairShape w={w} d={d} />}
-      {square && (
-        <clipPath id={clipId}>
-          {/* Inside the old chair, so its side rails and the backrest above the head drop out. */}
-          <rect x={-0.72} y={-d / 2 + 0.46} width={1.44} height={d} />
-        </clipPath>
-      )}
-      <image
-        href={href}
-        x={image.x}
-        y={image.y}
-        width={image.w}
-        height={image.h}
-        clipPath={square ? `url(#${clipId})` : undefined}
-      />
+      <image href={href} x={image.x} y={image.y} width={image.w} height={image.h} />
     </g>
   )
 }
@@ -306,21 +272,28 @@ function StandGlyph({ id, owner }: { id: string; owner: string }) {
   const family = familyOf(id)
   const href = iconDataUrl('music-stand')
   if (!family || !href) return null
-  // Lip is 24 in past the chair front for strings. The desk tray then fills the next foot.
+  // Lip is 24 in past the chair front. The tripod foot is clipped so it does not
+  // sit inside that gap — the first ink of the stand is the lip.
   const near = chairDepthFeet(family) / 2 + standFromChairFrontFeet(family)
+  const clip = `stand-lip-${owner}`
   const fpuY = 1 / STAND_TRAY_UNITS
   const fpuX = 2 / STAND_VB_W
   return (
     <g className="stand-outline" data-owner={owner} transform={`translate(0 ${near})`}>
-      <rect x={-1} y={0} width={2} height={1} fill="none" stroke="none" />
-      <g transform="scale(1 -1)">
-        <image
-          href={href}
-          x={-STAND_VB_W / 2 * fpuX}
-          y={-STAND_LIP_Y * fpuY}
-          width={STAND_VB_W * fpuX}
-          height={STAND_VB_H * fpuY}
-        />
+      <clipPath id={clip}>
+        <rect x={-1.35} y={-0.02} width={2.7} height={1.2} />
+      </clipPath>
+      <rect className="stand-slot" data-owner={owner} x={-1} y={0} width={2} height={1} fill="none" stroke="none" />
+      <g clipPath={`url(#${clip})`}>
+        <g transform="scale(1 -1)">
+          <image
+            href={href}
+            x={-STAND_VB_W / 2 * fpuX}
+            y={-STAND_LIP_Y * fpuY}
+            width={STAND_VB_W * fpuX}
+            height={STAND_VB_H * fpuY}
+          />
+        </g>
       </g>
     </g>
   )
@@ -374,40 +347,12 @@ function ConductorUnit({ x, y, rotation, frame }: { x: number; y: number; rotati
   const meta = iconMeta('conductor')
   const href = iconDataUrl('conductor')
   if (!meta || !href) return null
-  const podium = conductorFeetPerUnit()
-  const body = conductorBodyFeetPerUnit()
+  // One drawing. Head width matches the violinist. Placement rotation 180 faces the players.
+  const fpu = conductorFeetPerUnit()
   const loc = toLocal(frame, x, y)
-  const ax = meta.anchorX
-  const ay = meta.anchorY
-  // ViewBox y where the podium platform starts. The person, including his feet, is scaled apart from it.
-  const podiumTop = 790
-  const score = { x0: 260, x1: 660, y0: 260, y1: 520 }
-  const legs = { x0: 300, x1: 620, y0: 760, y1: 1420 }
-  const clip = `cond-${Math.round(x * 10)}-${Math.round(y * 10)}`
-  const image = (fpu: number) => (
-    <image href={href} x={-ax * fpu} y={-ay * fpu} width={meta.vbW * fpu} height={meta.vbH * fpu} />
-  )
-  const box = (fpu: number, region: { x0: number; x1: number; y0: number; y1: number }) => (
-    <rect
-      x={(region.x0 - ax) * fpu}
-      y={(region.y0 - ay) * fpu}
-      width={(region.x1 - region.x0) * fpu}
-      height={(region.y1 - region.y0) * fpu}
-    />
-  )
   return (
     <g transform={`translate(${loc.x} ${loc.y}) rotate(${rotation + meta.baseRotation})`}>
-      <clipPath id={`${clip}-score`}>{box(podium, score)}</clipPath>
-      <clipPath id={`${clip}-podium`}>
-        <rect x={-30} y={(podiumTop - ay) * podium} width={60} height={30} />
-      </clipPath>
-      <clipPath id={`${clip}-body`}>
-        <rect x={-30} y={(0 - ay) * body} width={60} height={podiumTop * body} />
-        {box(body, legs)}
-      </clipPath>
-      <g clipPath={`url(#${clip}-score)`}>{image(podium)}</g>
-      <g clipPath={`url(#${clip}-podium)`}>{image(podium)}</g>
-      <g clipPath={`url(#${clip}-body)`}>{image(body)}</g>
+      <image href={href} x={-meta.anchorX * fpu} y={-meta.anchorY * fpu} width={meta.vbW * fpu} height={meta.vbH * fpu} />
     </g>
   )
 }
@@ -476,25 +421,13 @@ function SelectionChrome({
         const meta = iconMeta(mark.id)
         const family = familyOf(mark.id)
         if (mark.id === 'music-stand' && (parts || familyOf(resolveIconId(placement.instrumentId, placement.figure)))) return null
-        const box = family
-          ? { w: chairWidthFeet(family), h: chairDepthFeet(family), ax: chairWidthFeet(family) / 2, ay: chairDepthFeet(family) / 2 }
-          : meta
-            ? iconBox(meta)
-            : { w: 2, h: 3, ax: 1, ay: 1 }
         const loc = toLocal(frame, mark.x, mark.y)
         const spin = family ? placement.rotation : placement.rotation + (meta?.baseRotation ?? 0)
         return (
           <g key={index} transform={`translate(${loc.x} ${loc.y}) rotate(${spin})`}>
-            <rect
-              x={-box.ax - 0.16}
-              y={-box.ay - 0.16}
-              width={box.w + 0.32}
-              height={box.h + 0.32}
-              fill={selected ? 'rgba(29,78,216,0.16)' : 'none'}
-              stroke={color}
-              strokeWidth={selected ? 0.11 : 0.06}
-              strokeDasharray={selected ? undefined : '0.18 0.12'}
-            />
+            {selected && (
+              <circle cx={0} cy={0} r={0.12} fill={color} />
+            )}
           </g>
         )
       })}

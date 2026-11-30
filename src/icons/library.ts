@@ -82,8 +82,10 @@ const HEAD_UNITS: Record<string, number> = {
   violin: 340,
   'violin-female': 340,
   viola: 360,
-  cello: 340,
-  'string-bass': 340,
+  // The drawn heads are narrower in these files than the violin's 340 units.
+  // Dividing by the real width brings the person up to the violinist.
+  cello: 250,
+  'string-bass': 230,
   flute: 340,
   oboe: 340,
   clarinet: 340,
@@ -93,7 +95,7 @@ const HEAD_UNITS: Record<string, number> = {
   trumpet: 330,
   trombone: 320,
   tuba: 330,
-  conductor: 191,
+  conductor: 240,
   horn: 7.4,
 }
 
@@ -113,11 +115,6 @@ export function playerFeetPerUnit(): { x: number; y: number } {
 export function conductorFeetPerUnit(): number {
   const { x } = playerFeetPerUnit()
   return (HEAD_UNITS.violin * x) / HEAD_UNITS.conductor
-}
-
-/** Head and shoulders match the violinist. The old figure was about 1.6 times too big. */
-export function conductorBodyFeetPerUnit(): number {
-  return conductorFeetPerUnit() / 1.6
 }
 
 /**
