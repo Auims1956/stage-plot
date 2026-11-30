@@ -261,6 +261,24 @@ export default function App() {
     }
   }
 
+  function runSpacing() {
+    const ok = window.confirm(
+      'Nudge everyone on the plot onto the studio gaps? The shape stays as it is, and you can undo this.',
+    )
+    if (!ok) return
+    // Always the whole plot. A selection used to limit the nudge, so a click
+    // with the conductor or one desk selected left the other stands where they were.
+    const fixed = fixSpacing(plot, [])
+    change(fixed.plot)
+    setSelected([])
+    const movedPlayers = fixed.movedIds.reduce((sum, id) => {
+      const placement = fixed.plot.placements.find((item) => item.id === id)
+      if (!placement || placement.instrumentId === 'conductor-unit') return sum
+      return sum + (isDesk(placement.instrumentId) ? 2 : 1)
+    }, 0)
+    note(movedPlayers ? `Moved ${movedPlayers}. Spacing clear` : 'Spacing clear')
+  }
+
   function onImport(file: File) {
     file.text().then((text) => {
       try {
@@ -275,6 +293,7 @@ export default function App() {
           store.addTemplate({ ...template, id: uid(), plot: preparePlot(template.plot) })
         }
         note('Imported')
+        setSelected([])
         setDialog(null)
       } catch (error) {
         note(error instanceof Error ? error.message : 'Import failed')
@@ -300,7 +319,7 @@ export default function App() {
         snap={store.snap}
         onSnap={store.setSnap}
         showSpacing={store.showSpacing}
-        onSpacing={() => store.setShowSpacing(!store.showSpacing)}
+        onSpacing={runSpacing}
         respect={store.respectSpacing}
         onRespect={() => store.setRespectSpacing(!store.respectSpacing)}
         zoom={view.px}
@@ -411,24 +430,7 @@ export default function App() {
               })
               setSelected([])
             }}
-            onRestoreSpacing={() => {
-              const scope = selected.length
-                ? `${selected.length} selected player${selected.length === 1 ? '' : 's'}`
-                : 'everyone on the plot'
-              const ok = window.confirm(
-                `Nudge ${scope} onto the studio gaps? The shape stays as it is, and you can undo this.`,
-              )
-              if (!ok) return
-              const fixed = fixSpacing(plot, selected)
-              change(fixed.plot)
-              setSelected(fixed.movedIds)
-              const movedPlayers = fixed.movedIds.reduce((sum, id) => {
-                const placement = fixed.plot.placements.find((item) => item.id === id)
-                if (!placement || placement.instrumentId === 'conductor-unit') return sum
-                return sum + (isDesk(placement.instrumentId) ? 2 : 1)
-              }, 0)
-              note(movedPlayers ? `Moved ${movedPlayers}. Spacing clear` : 'Spacing clear')
-            }}
+            onRestoreSpacing={runSpacing}
           />
         )}
       </div>

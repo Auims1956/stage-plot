@@ -38,12 +38,14 @@ export function usePlotStore() {
   const checkpoint = useRef<Plot | null>(null)
   const presentRef = useRef(hist.present)
   presentRef.current = hist.present
+  const touched = useRef(false)
 
   useEffect(() => {
     let cancel = false
     loadPersisted().then((data) => {
       if (cancel) return
-      adopt(data)
+      // A click that already moved the plot must not be replaced by the cloud copy.
+      if (!touched.current) adopt(data)
       setReady(true)
     })
     return () => {
@@ -69,6 +71,7 @@ export function usePlotStore() {
   }, [])
 
   const replacePresent = useCallback((plot: Plot, record: boolean) => {
+    touched.current = true
     const stamped = { ...plot, updatedAt: new Date().toISOString() }
     setHist((h) => {
       if (!record) return { ...h, present: stamped }

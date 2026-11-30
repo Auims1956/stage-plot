@@ -24,7 +24,11 @@ interface Body {
 }
 
 export function fixSpacing(plot: Plot, selectedIds: string[]): { plot: Plot; movedIds: string[] } {
-  const chosen = new Set(selectedIds)
+  // A stray selection (the conductor, a label, or ids from another plot) used
+  // to make this a no-op. Only a selection of family players limits the nudge.
+  const chosen = new Set(
+    selectedIds.filter((id) => plot.placements.some((p) => p.id === id && familyOf(p.instrumentId))),
+  )
   const limited = chosen.size > 0
   const placements = plot.placements.map((p) => ({ ...p }))
   const movable = new Set(
