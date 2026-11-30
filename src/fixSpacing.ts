@@ -108,7 +108,7 @@ function straightenDeskLines(placements: Placement[]): Set<string> {
     const cluster = clusters.find((group) => {
       if (group[0].section.trim() !== desk.section.trim()) return false
       const mean = group.reduce((sum, item) => sum + item.rotation, 0) / group.length
-      return Math.abs(desk.rotation - mean) < 3
+      return Math.abs(desk.rotation - mean) < 18
     })
     if (cluster) cluster.push(desk)
     else clusters.push([desk])
@@ -129,7 +129,7 @@ function straightenDeskLines(placements: Placement[]): Set<string> {
     for (let i = 1; i < projected.length; i++) {
       const df = projected[i].f - projected[i - 1].f
       const dl = projected[i].l - projected[i - 1].l
-      if (df > 0.4 && Math.abs(dl) < 1.5 && Math.abs(dl) < df) run.push(projected[i])
+      if (df > 0.4 && Math.abs(dl) < 1.2) run.push(projected[i])
       else {
         if (run.length >= 2) runs.push(run)
         run = [projected[i]]
@@ -138,12 +138,12 @@ function straightenDeskLines(placements: Placement[]): Set<string> {
     if (run.length >= 2) runs.push(run)
     for (const row of runs) {
       const pitch = rowPitchFeet('strings')
-      const midF = row.reduce((sum, item) => sum + item.f, 0) / row.length
-      const midL = row.reduce((sum, item) => sum + item.l, 0) / row.length
+      // Keep the desk closest to the conductor where it is, and pull every desk behind it up to a 5 ft pitch.
+      const head = row[row.length - 1]
       row.forEach((item, index) => {
-        const f = midF + (index - (row.length - 1) / 2) * pitch
-        item.p.x = A.front.x * f + A.right.x * midL
-        item.p.y = A.front.y * f + A.right.y * midL
+        const f = head.f - (row.length - 1 - index) * pitch
+        item.p.x = A.front.x * f + A.right.x * head.l
+        item.p.y = A.front.y * f + A.right.y * head.l
         locked.add(item.p.id)
       })
     }

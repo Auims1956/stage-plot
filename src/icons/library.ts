@@ -1,4 +1,4 @@
-import { chairWidthFeet } from '../spacingRules'
+import { chairDepthFeet, chairWidthFeet } from '../spacingRules'
 import { CHAIR_FEET, ICON_META, REFERENCE_ID, type IconMeta } from './manifest'
 
 const files = import.meta.glob('./assets/*.svg', {
@@ -55,62 +55,85 @@ export interface IconBox {
 }
 
 /**
- * The chair drawn in the art, in SVG units: back-left corner, then the seat.
- * Width is the backrest. Height runs from the top of the back to the front
- * edge of the seat. Feet, arms, and the instrument sit outside this rectangle.
- * Violin head, outer edge to outer edge, is the human-size reference.
+ * Chair rectangle in the art, SVG units. The bottom edge is the front of the seat.
+ * Every traced player was drawn at the same human scale, so one feet-per-unit
+ * (the violin's) is used for all of them. The violin chair is 18 by 24 in.
  */
 const CHAIR_FRAME: Record<string, { x: number; y: number; w: number; h: number }> = {
-  violin: { x: 223, y: 18, w: 837, h: 1237 },
-  'violin-female': { x: 218, y: 18, w: 844, h: 1239 },
-  viola: { x: 243, y: 19, w: 927, h: 1388 },
-  flute: { x: 298, y: 17, w: 798, h: 1181 },
-  oboe: { x: 132, y: 17, w: 792, h: 1216 },
-  clarinet: { x: 136, y: 17, w: 790, h: 1217 },
-  'bass-clarinet': { x: 198, y: 73, w: 786, h: 1202 },
-  bassoon: { x: 197, y: 17, w: 790, h: 1217 },
-  contrabassoon: { x: 198, y: 73, w: 786, h: 1202 },
-  trumpet: { x: 170, y: 73, w: 790, h: 1212 },
-  trombone: { x: 180, y: 40, w: 607, h: 898 },
-  tuba: { x: 250, y: 150, w: 598, h: 880 },
-  cello: { x: 160, y: 420, w: 542, h: 722 },
-  'string-bass': { x: 40, y: 590, w: 619, h: 619 },
+  violin: { x: 210, y: 12, w: 860, h: 1360 },
+  'violin-female': { x: 205, y: 12, w: 860, h: 1360 },
+  viola: { x: 230, y: 14, w: 950, h: 1500 },
+  flute: { x: 290, y: 12, w: 820, h: 1320 },
+  oboe: { x: 120, y: 12, w: 820, h: 1360 },
+  clarinet: { x: 125, y: 12, w: 820, h: 1360 },
+  'bass-clarinet': { x: 185, y: 60, w: 820, h: 1360 },
+  bassoon: { x: 185, y: 12, w: 830, h: 1360 },
+  contrabassoon: { x: 185, y: 60, w: 820, h: 1360 },
+  trumpet: { x: 160, y: 60, w: 820, h: 1360 },
+  trombone: { x: 200, y: 30, w: 700, h: 1300 },
+  tuba: { x: 220, y: 80, w: 780, h: 1400 },
+  cello: { x: 140, y: 400, w: 620, h: 900 },
+  'string-bass': { x: 120, y: 480, w: 640, h: 900 },
   horn: { x: 4.32, y: 13.42, w: 21.8, h: 16 },
 }
 
-const VIOLIN_HEAD_UNITS = 386
-const CONDUCTOR_HEAD_UNITS = 192
+/** Outer width of the drawn head, SVG units. Violin is the reference. */
+const HEAD_UNITS: Record<string, number> = {
+  violin: 340,
+  'violin-female': 340,
+  viola: 360,
+  cello: 340,
+  'string-bass': 340,
+  flute: 340,
+  oboe: 340,
+  clarinet: 340,
+  'bass-clarinet': 340,
+  bassoon: 340,
+  contrabassoon: 340,
+  trumpet: 330,
+  trombone: 320,
+  tuba: 330,
+  conductor: 191,
+  horn: 7.4,
+}
 
-/** Feet per SVG unit for the conductor, so his head matches a violinist's head. */
-export function conductorFeetPerUnit(): number {
+/** Feet per SVG unit. The violin chair is 18 in wide; every other human matches that scale. */
+export function playerFeetPerUnit(): { x: number; y: number } {
   const frame = CHAIR_FRAME.violin
-  const headFeet = VIOLIN_HEAD_UNITS * (chairWidthFeet('strings') / frame.w)
-  return headFeet / CONDUCTOR_HEAD_UNITS
+  return {
+    x: chairWidthFeet('strings') / frame.w,
+    y: chairDepthFeet('strings') / frame.h,
+  }
+}
+
+/** Conductor uses the same head width as the violinist. */
+export function conductorFeetPerUnit(): number {
+  const { x } = playerFeetPerUnit()
+  return (HEAD_UNITS.violin * x) / HEAD_UNITS.conductor
 }
 
 /**
- * Place the drawing so the chair in the art is exactly `chairW` by `chairD`.
- * The person and the instrument keep their drawn size relative to that chair
- * and stick out past its edges.
+ * Place the drawing so the violinist's chair is 18 by 24 in and every other
+ * human is the same size. The chair center sits on the anchor. Feet and the
+ * instrument extend past the chair.
  */
 export function seatedImageBox(meta: IconMeta, chairW: number, chairD: number): { x: number; y: number; w: number; h: number } {
   const frame = CHAIR_FRAME[meta.id]
-  if (!frame || frame.w <= 0 || frame.h <= 0) {
-    const units = meta.chairUnits > 0 ? meta.chairUnits : meta.spanUnits
-    const fpuX = units > 0 ? chairW / units : 1
-    const chairLeft = meta.anchorX - units / 2
-    return {
-      x: -chairW / 2 - chairLeft * fpuX,
-      y: -chairD / 2,
-      w: meta.vbW * fpuX,
-      h: chairD,
-    }
+  const scale = playerFeetPerUnit()
+  const head = HEAD_UNITS[meta.id] ?? HEAD_UNITS.violin
+  const fit = head > 0 ? (HEAD_UNITS.violin / head) : 1
+  // Horn is a small procedural drawing; scale its own chair up to the target.
+  const procedural = meta.id === 'horn'
+  const fpuX = procedural && frame ? chairW / frame.w : scale.x * fit
+  const fpuY = procedural && frame ? chairD / frame.h : scale.y * fit
+  if (!frame) {
+    return { x: -chairW / 2, y: -chairD / 2, w: meta.vbW * fpuX, h: meta.vbH * fpuY }
   }
-  const fpuX = chairW / frame.w
-  const fpuY = chairD / frame.h
+  const cx = frame.x + frame.w / 2
+  const seatFront = frame.y + frame.h
   return {
-    x: -chairW / 2 - frame.x * fpuX,
-    y: -chairD / 2 - frame.y * fpuY,
+    x: -cx * fpuX,
+    y: chairD / 2 - seatFront * fpuY,
     w: meta.vbW * fpuX,
     h: meta.vbH * fpuY,
   }

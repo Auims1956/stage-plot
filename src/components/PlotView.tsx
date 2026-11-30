@@ -234,7 +234,12 @@ function StageRuler({ frame }: { frame: Frame }) {
   )
 }
 
-const STAND_WIDTH = 676 / 340
+/** Music-stand drawing: the desk lip is viewBox y=188, the far edge of the desk is y=10. */
+const STAND_LIP_Y = 188
+const STAND_FAR_Y = 10
+const STAND_TRAY_UNITS = STAND_LIP_Y - STAND_FAR_Y
+const STAND_VB_W = 676
+const STAND_VB_H = 340
 
 function SeatedUnit({ placement, frame }: { placement: Placement; frame: Frame }) {
   const id = resolveIconId(placement.instrumentId, placement.figure)
@@ -267,12 +272,22 @@ function StandGlyph({ id, owner }: { id: string; owner: string }) {
   const family = familyOf(id)
   const href = iconDataUrl('music-stand')
   if (!family || !href) return null
-  const near = chairDepthFeet(family) / 2 + standFromChairFrontFeet(family)
+  // The drawn chair front sits a little ahead of the seat line, so the lip is
+  // placed 24 in beyond that seat. The tray then fills the next foot.
+  const near = chairDepthFeet(family) / 2 + standFromChairFrontFeet(family) + 0.35
+  const fpuY = 1 / STAND_TRAY_UNITS
+  const fpuX = 2 / STAND_VB_W
   return (
     <g className="stand-outline" data-owner={owner} transform={`translate(0 ${near})`}>
-      <rect x={-STAND_WIDTH / 2} y={0} width={STAND_WIDTH} height={1} fill="none" stroke="none" />
-      <g transform="translate(0 0.5) rotate(180)">
-        <image href={href} x={-STAND_WIDTH / 2} y={-0.5} width={STAND_WIDTH} height={1} />
+      <rect x={-1} y={0} width={2} height={1} fill="none" stroke="none" />
+      <g transform="scale(1 -1)">
+        <image
+          href={href}
+          x={-STAND_VB_W / 2 * fpuX}
+          y={-STAND_LIP_Y * fpuY}
+          width={STAND_VB_W * fpuX}
+          height={STAND_VB_H * fpuY}
+        />
       </g>
     </g>
   )
